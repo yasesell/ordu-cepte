@@ -47,7 +47,7 @@ npx eas-cli@latest submit --platform all
 ```
 
 Gerekenler: Apple Developer hesabı (yıllık 99 $), Google Play Console (tek sefer 25 $).
-Android'de harita için `app.json` içindeki `GOOGLE_MAPS_ANDROID_API_KEY` yerine Google Cloud'dan alınan Maps SDK anahtarını yaz (Expo Go'da gerekmez).
+Android harita anahtarı `app.json` içinde; paket adı (com.orducepte.app) ve imza SHA-1'i ile kısıtlı olduğu için başka uygulamalarda çalışmaz. Play Store'a çıkarken Play Console'daki uygulama imzası SHA-1'ini Google Cloud'da bu anahtara ekle.
 Test APK'sı için: `npx eas-cli@latest build -p android --profile preview`.
 
 ## Gerçek veritabanı ve üyelik (Supabase)
