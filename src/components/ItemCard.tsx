@@ -1,4 +1,5 @@
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -25,8 +26,12 @@ export default function ItemCard({ item, showModule }: { item: Item; showModule?
         pressed && { opacity: 0.85 },
       ]}
     >
-      <View style={[styles.icon, { backgroundColor: color + '22' }]}>
-        <MaterialCommunityIcons name={m?.icon ?? 'information-outline'} size={22} color={color} />
+      <View style={[styles.icon, { backgroundColor: color + '22' }, item.image ? styles.thumb : null]}>
+        {item.image ? (
+          <Image source={{ uri: item.image }} style={StyleSheet.absoluteFill} contentFit="cover" />
+        ) : (
+          <MaterialCommunityIcons name={m?.icon ?? 'information-outline'} size={22} color={color} />
+        )}
       </View>
       <View style={{ flex: 1 }}>
         {showModule && m && <Text style={{ color: colors.textDim, fontSize: 12, fontWeight: '600', marginBottom: 2 }}>{m.name}</Text>}
@@ -66,5 +71,6 @@ const styles = StyleSheet.create({
   icon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 16, fontWeight: '700', flexShrink: 1, letterSpacing: -0.1 },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, flexWrap: 'wrap' },
+  thumb: { width: 72, height: 72, overflow: 'hidden' },
   call: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
 });

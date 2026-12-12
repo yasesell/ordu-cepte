@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import CityMap from '../../components/CityMap';
 import OrduSkyline from '../../components/OrduSkyline';
+import { Rail } from '../../components/Rail';
 import SideMenu from '../../components/SideMenu';
 import { Text } from '../../components/Text';
 import { IconButton, ModuleTile, SectionTitle } from '../../components/ui';
@@ -28,8 +29,6 @@ export default function Home() {
   const minuteKey = now.getHours() * 60 + now.getMinutes();
 
   const pharmacies = useItems('eczane');
-  const campaigns = useItems('kampanya');
-  const firms = useItems('firmalar');
   const onDuty = pharmacies.find((p) => p.category === 'Nöbetçi') ?? pharmacies[0];
   const openCount = pharmacies.filter((e) => e.category !== 'Kapalı').length;
 
@@ -160,56 +159,20 @@ export default function Home() {
               </Pressable>
             )}
           </View>
+        </View>
 
-          {/* Harita */}
+        {/* Görselli bölümler */}
+        <Rail moduleId="haberler" title="Haberler" />
+        <Rail moduleId="etkinlik" title="Kültür ve sanat" />
+
+        {/* Harita */}
+        <View style={{ paddingHorizontal: 16 }}>
           <SectionTitle action="Tam ekran" onAction={() => router.push('/harita')}>Yakınında</SectionTitle>
           <CityMap />
-
-          {campaigns.length > 0 && (
-            <SectionTitle action="Tümü" onAction={() => router.push('/modul/kampanya')}>Fırsatlar</SectionTitle>
-          )}
         </View>
 
-        {/* Kampanyalar */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 16 }}>
-          {campaigns.map((k) => (
-            <Pressable
-              key={k.id}
-              onPress={() => router.push(`/detay/${k.id}` as never)}
-              style={[styles.promo, { backgroundColor: colors.surface, borderColor: colors.border }]}
-            >
-              <View style={[styles.promoBadge, { backgroundColor: colors.accentSoft }]}>
-                <Text style={{ color: colors.accent, fontWeight: '800', fontSize: 15 }}>{k.badge ?? '%'}</Text>
-              </View>
-              <Text numberOfLines={2} style={{ color: colors.text, fontSize: 16, fontWeight: '700', marginTop: 14 }}>{k.title}</Text>
-              <Text numberOfLines={1} style={{ color: colors.textDim, fontSize: 13, marginTop: 4 }}>{k.subtitle}</Text>
-              {k.date && <Text style={{ color: colors.textFaint, fontSize: 12, marginTop: 'auto' }}>{k.date}</Text>}
-            </Pressable>
-          ))}
-        </ScrollView>
-
-        {/* Firmalar */}
-        <View style={{ paddingHorizontal: 16 }}>
-          <SectionTitle action="Rehber" onAction={() => router.push('/modul/firmalar')}>Ordu'dan işletmeler</SectionTitle>
-          <View style={[styles.list, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            {firms.slice(0, 5).map((f, i) => (
-              <Pressable
-                key={f.id}
-                onPress={() => router.push(`/detay/${f.id}` as never)}
-                style={({ pressed }) => [styles.firm, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border }, pressed && { backgroundColor: colors.surface2 }]}
-              >
-                <View style={[styles.firmMark, { backgroundColor: colors.surface2 }]}>
-                  <Text style={{ color: colors.text, fontSize: 17, fontFamily: fonts.display }}>{f.title[0]}</Text>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '600', fontSize: 15 }}>{f.title}</Text>
-                  <Text numberOfLines={1} style={{ color: colors.textDim, fontSize: 13, marginTop: 1 }}>{f.subtitle}</Text>
-                </View>
-                <Feather name="chevron-right" size={18} color={colors.textFaint} />
-              </Pressable>
-            ))}
-          </View>
-        </View>
+        <Rail moduleId="kampanya" title="Fırsatlar" />
+        <Rail moduleId="firmalar" title="Firmalar" />
       </ScrollView>
 
       <SideMenu visible={menu} onClose={() => setMenu(false)} />
@@ -229,9 +192,4 @@ const styles = StyleSheet.create({
   nowTitle: { fontSize: 17, fontWeight: '700', marginTop: 8 },
   nowBtn: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   busCode: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
-  promo: { width: 210, height: 168, borderRadius: 20, padding: 14, borderWidth: StyleSheet.hairlineWidth },
-  promoBadge: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10 },
-  list: { borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
-  firm: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
-  firmMark: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
 });

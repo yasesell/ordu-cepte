@@ -1,4 +1,5 @@
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import React from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -38,8 +39,12 @@ export default function Detail() {
       right={<IconButton icon="share-2" onPress={() => shareText(`${item.title}\n${item.subtitle ?? ''}\n— Ordu Cepte`)} />}
     >
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 40 }}>
-        <View style={[styles.hero, { backgroundColor: color + '1F', borderColor: color + '55' }]}>
-          <MaterialCommunityIcons name={m?.icon ?? 'information-outline'} size={44} color={color} />
+        <View style={[styles.hero, { backgroundColor: color + '1F' }, item.image ? { height: 220 } : null]}>
+          {item.image ? (
+            <Image source={{ uri: item.image }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
+          ) : (
+            <MaterialCommunityIcons name={m?.icon ?? 'information-outline'} size={44} color={color} />
+          )}
         </View>
 
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginTop: 16 }}>
@@ -185,7 +190,7 @@ function InfoLine({ icon, text }: { icon: React.ComponentProps<typeof Feather>['
 }
 
 const styles = StyleSheet.create({
-  hero: { height: 150, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  hero: { height: 150, borderRadius: 22, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 24, fontWeight: '800', marginTop: 10 },
   actions: { flexDirection: 'row', gap: 10, marginVertical: 18 },
   action: { flex: 1, alignItems: 'center', paddingVertical: 14, borderRadius: 18, borderWidth: 1 },

@@ -46,7 +46,16 @@
           }
         }
       ],
-      "expo-font"
+      "expo-font",
+      "expo-image",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Haber, etkinlik ve kayıtlara fotoğraf eklemek için galerine erişiyoruz.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
     ],
     "scheme": "orducepte",
     "backgroundColor": "#0E1525",

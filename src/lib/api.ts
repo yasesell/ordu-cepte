@@ -27,6 +27,7 @@ type ListingRow = {
   badge: string | null;
   badge_color: string | null;
   meta: { label: string; value: string }[] | null;
+  image_url: string | null;
   owner_id: string | null;
   created_at: string;
 };
@@ -91,6 +92,7 @@ export const rowToItem = (r: ListingRow, userId?: string): Item => ({
   meta: r.meta ?? undefined,
   mine: !!userId && r.owner_id === userId,
   ownerId: r.owner_id ?? undefined,
+  image: r.image_url ?? undefined,
   createdAt: new Date(r.created_at).getTime(),
 });
 
@@ -361,6 +363,7 @@ export type ListingInput = {
   date_text?: string | null;
   badge?: string | null;
   badge_color?: string | null;
+  image_url?: string | null;
 };
 
 /** id verilirse günceller, verilmezse yeni kayıt (sahipsiz, yani resmi kayıt) ekler */
@@ -445,4 +448,14 @@ export async function adminStats(): Promise<AdminStats> {
   const { data, error } = await db().rpc('admin_stats');
   if (error) throw error;
   return data as AdminStats;
+}
+
+/** Telefondan seçilen fotoğrafı yükler, herkese açık adresini döndürür (yalnızca yönetici) */
+export async function uploadListingImage(uri: string, mimeType = 'image/jpeg'): Promise<string> {
+  const ext = mimeType.includes('png') ? 'png' : mimeType.includes('webp') ? 'webp' : 'jpg';
+  const path = `${new Date().toISOString().slice(0, 7)}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}.${ext}`;
+  const body = await (await fetch(uri)).arrayBuffer();
+  const { error } = await db().storage.from('listing-images').upload(path, body, { contentType: mimeType, upsert: false });
+  if (error) throw error;
+  return db().storage.from('listing-images').getPublicUrl(path).data.publicUrl;
 }

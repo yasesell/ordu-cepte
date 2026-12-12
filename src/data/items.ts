@@ -21,6 +21,8 @@ export type Item = {
   meta?: { label: string; value: string }[];
   mine?: boolean;
   ownerId?: string;
+  /** Kapak görseli (https) */
+  image?: string;
   createdAt?: number;
 };
 

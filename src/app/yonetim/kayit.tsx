@@ -1,6 +1,9 @@
+import { Feather } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AdminGuard from '../../components/AdminGuard';
@@ -57,6 +60,23 @@ function Form() {
   });
   const set = (k: keyof typeof f) => (v: string) => setF((s) => ({ ...s, [k]: v }));
   const [busy, setBusy] = useState(false);
+  const [image, setImage] = useState(existing?.image ?? '');
+  const [uploading, setUploading] = useState(false);
+
+  const pickImage = async () => {
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [16, 9], quality: 0.8 });
+    if (res.canceled || !res.assets[0]) return;
+    const a = res.assets[0];
+    if (a.fileSize && a.fileSize > 5 * 1024 * 1024) return Alert.alert('Fotoğraf çok büyük', 'En fazla 5 MB olabilir. Daha küçük bir fotoğraf seç.');
+    setUploading(true);
+    try {
+      setImage(await api.uploadListingImage(a.uri, a.mimeType ?? 'image/jpeg'));
+    } catch (e) {
+      Alert.alert('Fotoğraf yüklenemedi', errorText(e));
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const latOk = !f.lat || num(f.lat) !== null;
   const lngOk = !f.lng || num(f.lng) !== null;
@@ -81,6 +101,7 @@ function Form() {
           date_text: t(f.date_text),
           badge: t(f.badge),
           badge_color: f.badge.trim() ? f.badge_color || '#E5484D' : null,
+          image_url: image || null,
         },
         existing?.id,
       );
@@ -117,6 +138,30 @@ function Form() {
                 ))}
               </View>
             </>
+          )}
+
+          <SectionTitle>Kapak fotoğrafı</SectionTitle>
+          <Pressable
+            disabled={uploading}
+            onPress={pickImage}
+            style={[styles.imageBox, { backgroundColor: colors.surface, borderColor: colors.border }]}
+          >
+            {image ? (
+              <Image source={{ uri: image }} style={StyleSheet.absoluteFill} contentFit="cover" />
+            ) : uploading ? null : (
+              <View style={{ alignItems: 'center', gap: 6 }}>
+                <Feather name="image" size={26} color={colors.textDim} />
+                <Text style={{ color: colors.textDim, fontWeight: '600' }}>Galeriden fotoğraf seç</Text>
+                <Text style={{ color: colors.textFaint, fontSize: 12 }}>Haber ve etkinlik kartlarında görünür</Text>
+              </View>
+            )}
+            {uploading && <ActivityIndicator color={colors.accent} />}
+          </Pressable>
+          {!!image && (
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>
+              <Button style={{ flex: 1 }} variant="ghost" icon="refresh-cw" label="Değiştir" disabled={uploading} onPress={pickImage} />
+              <Button style={{ flex: 1 }} variant="ghost" icon="x" label="Kaldır" disabled={uploading} onPress={() => setImage('')} />
+            </View>
           )}
 
           <View style={{ height: 16 }} />
@@ -163,9 +208,13 @@ function Form() {
             </View>
           )}
 
-          <Button label={existing ? 'Kaydet' : 'Ekle'} icon="check" disabled={!valid || busy} onPress={save} />
+          <Button label={existing ? 'Kaydet' : 'Ekle'} icon="check" disabled={!valid || busy || uploading} onPress={save} />
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  imageBox: { height: 180, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, borderStyle: 'dashed', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+});
