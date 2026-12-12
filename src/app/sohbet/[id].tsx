@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
+import { Text, TextInput } from '../../components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconButton, Screen } from '../../components/ui';
 import * as api from '../../lib/api';
@@ -88,7 +89,7 @@ export default function Chat() {
             style={{ flex: 1, backgroundColor: colors.surface, color: colors.text, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 10, borderWidth: 1, borderColor: colors.border }}
           />
           <Pressable onPress={send} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-            <Feather name="send" size={20} color="#06231E" />
+            <Feather name="send" size={20} color={colors.onAccent} />
           </Pressable>
         </View>
       </KeyboardAvoidingView>

@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../../components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ItemCard from '../../components/ItemCard';
 import { Chip, Empty, IconButton, Screen } from '../../components/ui';
@@ -72,8 +73,8 @@ export default function ModuleList() {
           onPress={() => requireLogin() && router.push({ pathname: '/ilan-ekle', params: { modul: m.id } } as never)}
           style={[styles.fab, { backgroundColor: colors.accent, bottom: insets.bottom + 24 }]}
         >
-          <Feather name="plus" size={22} color="#06231E" />
-          <Text style={{ color: '#06231E', fontWeight: '800', fontSize: 15 }}>{m.id === 'kan' ? 'Çağrı oluştur' : m.id === 'trafik' ? 'Bildir' : 'İlan ver'}</Text>
+          <Feather name="plus" size={22} color={colors.onAccent} />
+          <Text style={{ color: colors.onAccent, fontWeight: '800', fontSize: 15 }}>{m.id === 'kan' ? 'Çağrı oluştur' : m.id === 'trafik' ? 'Bildir' : 'İlan ver'}</Text>
         </Pressable>
       )}
     </Screen>

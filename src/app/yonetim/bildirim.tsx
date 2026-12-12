@@ -1,6 +1,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Text } from '../../components/Text';
 import AdminGuard from '../../components/AdminGuard';
 import { Button, Card, Chip, Field, Screen, SectionTitle } from '../../components/ui';
 import type { IconName } from '../../data/modules';

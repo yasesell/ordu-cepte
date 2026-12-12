@@ -54,7 +54,7 @@ export default function CityMap({ fullscreen = false, initialFilter = 'Tümü' }
               onCalloutPress={() => router.push(`/detay/${p.id}` as never)}
               tracksViewChanges={false}
             >
-              <View style={[styles.pin, { backgroundColor: m.color, borderColor: isDark ? '#0E1525' : '#fff' }]}>
+              <View style={[styles.pin, { backgroundColor: m.color, borderColor: colors.bg }]}>
                 <MaterialCommunityIcons name={m.icon} size={16} color="#0E1525" />
               </View>
             </Marker>
@@ -82,8 +82,8 @@ export default function CityMap({ fullscreen = false, initialFilter = 'Tümü' }
 }
 
 const styles = StyleSheet.create({
-  box: { height: 330, borderRadius: 28, overflow: 'hidden', borderWidth: 1 },
+  box: { height: 280, borderRadius: 20, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth },
   topBar: { position: 'absolute', top: 14, left: 14, right: 14 },
-  expand: { position: 'absolute', top: 12, right: 12, width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
+  expand: { position: 'absolute', top: 12, right: 12, width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth },
   pin: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 2.5 },
 });

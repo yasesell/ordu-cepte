@@ -1,7 +1,8 @@
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { Alert, FlatList, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Text, TextInput } from '../../components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AdminGuard from '../../components/AdminGuard';
 import { Badge, Chip, Empty, Screen } from '../../components/ui';
@@ -116,8 +117,8 @@ function Records() {
           onPress={() => router.push({ pathname: '/yonetim/kayit', params: { modul: moduleId } } as never)}
           style={{ position: 'absolute', right: 20, bottom: insets.bottom + 24, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, paddingVertical: 15, borderRadius: 30, backgroundColor: colors.accent, elevation: 6 }}
         >
-          <Feather name="plus" size={22} color="#06231E" />
-          <Text style={{ color: '#06231E', fontWeight: '800', fontSize: 15 }}>Ekle</Text>
+          <Feather name="plus" size={22} color={colors.onAccent} />
+          <Text style={{ color: colors.onAccent, fontWeight: '800', fontSize: 15 }}>Ekle</Text>
         </Pressable>
       )}
     </Screen>

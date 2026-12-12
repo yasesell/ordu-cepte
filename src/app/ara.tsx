@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { FlatList, StyleSheet, TextInput, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
+import { TextInput } from '../components/Text';
 import ItemCard from '../components/ItemCard';
 import { Empty, ModuleTile, Screen, SectionTitle } from '../components/ui';
 import { moduleHref, MODULES } from '../data/modules';

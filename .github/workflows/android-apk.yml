@@ -104,6 +104,7 @@ jobs:
           files: |
             dist/launch-*.txt
             dist/launch-screen.png
+            dist/shot-*.png
 
       - name: Sonuç
         run: grep -q ACILDI dist/launch-result.txt

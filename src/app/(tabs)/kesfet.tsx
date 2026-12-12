@@ -2,7 +2,8 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
 import ItemCard from '../../components/ItemCard';
 import { Screen } from '../../components/ui';
 import { useApp, useItems } from '../../lib/store';
@@ -26,7 +27,7 @@ export default function Explore() {
   const news = useItems('haberler');
   return (
     <Screen title="Keşfet" back={false}>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 140 }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}>
         <Head title="Gezilecek yerler" href="/modul/gezi" />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
           {places.map((g, i) => (

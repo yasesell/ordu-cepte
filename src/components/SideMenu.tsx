@@ -1,7 +1,8 @@
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useEffect, useRef } from 'react';
-import { Alert, Animated, Dimensions, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Animated, Dimensions, Modal, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Text } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { openUrl } from '../lib/actions';
 import { useApp } from '../lib/store';
@@ -51,7 +52,9 @@ export default function SideMenu({ visible, onClose }: { visible: boolean; onClo
         ]}
       >
         <View style={styles.top}>
-          <Text style={[styles.brand, { color: colors.textDim }]}>ORDU CEPTE</Text>
+          <Text style={[styles.brand, { color: colors.text }]}>
+            Ordu Cepte<Text style={{ color: colors.accent }}>.</Text>
+          </Text>
           <IconButton icon="x" onPress={onClose} />
         </View>
         <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 24 }} showsVerticalScrollIndicator={false}>
@@ -71,7 +74,7 @@ export default function SideMenu({ visible, onClose }: { visible: boolean; onClo
           ) : (
           <Card style={{ flexDirection: 'row', alignItems: 'center', padding: 14, gap: 14 }}>
             <Pressable onPress={() => go('/profil')} style={[styles.avatar, { backgroundColor: colors.accentSoft }]}>
-              <Text style={{ color: '#7FB2FF', fontSize: 22, fontWeight: '700' }}>{initials}</Text>
+              <Text style={{ color: colors.accent, fontSize: 22, fontWeight: '700' }}>{initials}</Text>
             </Pressable>
             <Pressable style={{ flex: 1 }} onPress={() => go('/profil')}>
               <Text style={{ color: colors.text, fontSize: 20, fontWeight: '800' }}>{account.name}</Text>
@@ -162,7 +165,7 @@ export default function SideMenu({ visible, onClose }: { visible: boolean; onClo
 const styles = StyleSheet.create({
   panel: { position: 'absolute', top: 0, bottom: 0, left: 0, borderTopRightRadius: 28, borderBottomRightRadius: 28, overflow: 'hidden' },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 12 },
-  brand: { fontSize: 17, fontWeight: '800', letterSpacing: 2.5 },
-  avatar: { width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center' },
+  brand: { fontSize: 24, fontWeight: '800', letterSpacing: -0.6 },
+  avatar: { width: 54, height: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   social: { width: 54, height: 54, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
 });

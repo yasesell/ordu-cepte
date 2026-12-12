@@ -1,21 +1,12 @@
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import React from 'react';
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  type StyleProp,
-  type TextInputProps,
-  type ViewStyle,
-} from 'react-native';
+import { Pressable, StyleSheet, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { Text, TextInput } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { IconName } from '../data/modules';
 import { useApp } from '../lib/store';
-import { radius } from '../lib/theme';
+import { fonts, radius } from '../lib/theme';
 
 export function Screen({
   title,
@@ -35,16 +26,12 @@ export function Screen({
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
       {title !== undefined && (
-        <View style={styles.header}>
-          {back ? (
-            <IconButton icon="chevron-left" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-          ) : (
-            <View style={{ width: 44 }} />
-          )}
-          <Text numberOfLines={1} style={[styles.headerTitle, { color: colors.text }]}>
+        <View style={[styles.header, !back && { paddingLeft: 20 }]}>
+          {back && <IconButton icon="arrow-left" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />}
+          <Text numberOfLines={1} style={[styles.headerTitle, { color: colors.text }, !back && { fontSize: 28 }]}>
             {title}
           </Text>
-          <View style={{ minWidth: 44, alignItems: 'flex-end' }}>{right}</View>
+          {right ? <View style={{ minWidth: 42, alignItems: 'flex-end' }}>{right}</View> : null}
         </View>
       )}
       <View style={[{ flex: 1 }, padded && { paddingHorizontal: 16 }]}>{children}</View>
@@ -56,7 +43,7 @@ export function IconButton({
   icon,
   onPress,
   badge,
-  size = 22,
+  size = 21,
   filled = true,
 }: {
   icon: React.ComponentProps<typeof Feather>['name'];
@@ -70,23 +57,19 @@ export function IconButton({
     <Pressable
       onPress={onPress}
       hitSlop={8}
-      style={({ pressed }) => [
-        styles.iconBtn,
-        filled && { backgroundColor: colors.surface2 },
-        pressed && { opacity: 0.6 },
-      ]}
+      style={({ pressed }) => [styles.iconBtn, filled && { backgroundColor: colors.surface }, pressed && { opacity: 0.55 }]}
     >
       <Feather name={icon} size={size} color={colors.text} />
       {!!badge && (
-        <View style={[styles.badgeDot, { backgroundColor: colors.danger }]}>
-          <Text style={styles.badgeDotText}>{badge}</Text>
+        <View style={[styles.badgeDot, { backgroundColor: colors.danger, borderColor: colors.bg }]}>
+          <Text style={styles.badgeDotText}>{badge > 9 ? '9+' : badge}</Text>
         </View>
       )}
     </Pressable>
   );
 }
 
-/** Ana sayfadaki parlak kategori kutusu */
+/** Hizmet kısayolu: renkli yumuşak kare simge + altında ad */
 export function ModuleTile({
   name,
   icon,
@@ -95,6 +78,7 @@ export function ModuleTile({
   badge,
   badgeColor,
   muted,
+  width = '25%',
 }: {
   name: string;
   icon: IconName;
@@ -103,27 +87,20 @@ export function ModuleTile({
   badge?: string;
   badgeColor?: string;
   muted?: boolean;
+  width?: `${number}%`;
 }) {
   const { colors, isDark } = useApp();
-  const ring = muted ? colors.border : color;
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.tileWrap, pressed && { transform: [{ scale: 0.95 }] }]}>
-      <View style={[styles.tile, { borderColor: ring, backgroundColor: colors.bg }]}>
-        <LinearGradient
-          colors={muted ? [colors.surface2, colors.surface2] : [isDark ? '#5C6478' : '#E6EAF2', color + (isDark ? '33' : '22')]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.tileInner}
-        >
-          <MaterialCommunityIcons name={icon} size={26} color={muted ? colors.textDim : color} />
-        </LinearGradient>
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.tileWrap, { width }, pressed && { opacity: 0.6 }]}>
+      <View style={[styles.tile, { backgroundColor: muted ? colors.surface : color + (isDark ? '24' : '1A') }]}>
+        <MaterialCommunityIcons name={icon} size={27} color={muted ? colors.textDim : color} />
         {badge && (
-          <View style={[styles.tileBadge, { backgroundColor: badgeColor ?? colors.surface2 }]}>
-            <Text style={[styles.tileBadgeText, { color: badgeColor ? '#2A0A10' : colors.text }]}>{badge}</Text>
+          <View style={[styles.tileBadge, { backgroundColor: badgeColor ?? colors.surface2, borderColor: colors.bg }]}>
+            <Text style={[styles.tileBadgeText, { color: badgeColor ? '#FFFFFF' : colors.text }]}>{badge}</Text>
           </View>
         )}
       </View>
-      <Text numberOfLines={1} style={[styles.tileLabel, { color: muted ? colors.text : color }]}>
+      <Text numberOfLines={1} style={[styles.tileLabel, { color: colors.text }]}>
         {name}
       </Text>
     </Pressable>
@@ -133,7 +110,7 @@ export function ModuleTile({
 export function Card({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
   const { colors } = useApp();
   return (
-    <View style={[{ backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.lg, overflow: 'hidden' }, style]}>
+    <View style={[{ backgroundColor: colors.surface, borderColor: colors.border, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, overflow: 'hidden' }, style]}>
       {children}
     </View>
   );
@@ -159,8 +136,8 @@ export function Row({
   const { colors } = useApp();
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.row, pressed && onPress && { backgroundColor: colors.surface2 }]}>
-      <View style={[styles.rowIcon, { backgroundColor: color + '26' }]}>
-        <MaterialCommunityIcons name={icon} size={22} color={color} />
+      <View style={[styles.rowIcon, { backgroundColor: color + '22' }]}>
+        <MaterialCommunityIcons name={icon} size={20} color={color} />
       </View>
       <View style={[styles.rowBody, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border }]}>
         <View style={{ flex: 1 }}>
@@ -173,19 +150,33 @@ export function Row({
             </Text>
           )}
         </View>
-        {right ?? (onPress ? <Feather name="chevron-right" size={20} color={colors.textDim} /> : null)}
+        {right ?? (onPress ? <Feather name="chevron-right" size={18} color={colors.textFaint} /> : null)}
       </View>
     </Pressable>
   );
 }
 
-export function SectionTitle({ children, style }: { children: string; style?: StyleProp<ViewStyle> }) {
+/** Bölüm başlığı (cümle düzeninde, sağda isteğe bağlı bağlantı) */
+export function SectionTitle({
+  children,
+  style,
+  action,
+  onAction,
+}: {
+  children: string;
+  style?: StyleProp<ViewStyle>;
+  action?: string;
+  onAction?: () => void;
+}) {
   const { colors } = useApp();
   return (
-    <View style={[{ marginTop: 22, marginBottom: 10, paddingHorizontal: 4 }, style]}>
-      <Text style={{ color: colors.textDim, fontSize: 13, fontWeight: '700', letterSpacing: 1.6 }}>
-        {children.toLocaleUpperCase('tr-TR')}
-      </Text>
+    <View style={[styles.sectionTitle, style]}>
+      <Text style={{ color: colors.text, fontSize: 18, fontFamily: fonts.display, letterSpacing: -0.2, flex: 1 }}>{children}</Text>
+      {action && (
+        <Pressable hitSlop={8} onPress={onAction}>
+          <Text style={{ color: colors.accent, fontSize: 14, fontWeight: '600' }}>{action}</Text>
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -195,12 +186,15 @@ export function Chip({ label, active, onPress }: { label: string; active?: boole
   return (
     <Pressable
       onPress={onPress}
-      style={[
+      style={({ pressed }) => [
         styles.chip,
-        { borderColor: colors.border, backgroundColor: active ? colors.accentSoft : colors.surface },
+        active
+          ? { backgroundColor: colors.text, borderColor: colors.text }
+          : { backgroundColor: colors.surface, borderColor: colors.border },
+        pressed && { opacity: 0.7 },
       ]}
     >
-      <Text style={{ color: colors.text, fontWeight: '600', fontSize: 14 }}>{label}</Text>
+      <Text style={{ color: active ? colors.bg : colors.text, fontWeight: '600', fontSize: 14 }}>{label}</Text>
     </Pressable>
   );
 }
@@ -209,7 +203,7 @@ export function Badge({ label, color }: { label: string; color?: string }) {
   const { colors } = useApp();
   const c = color ?? colors.accent;
   return (
-    <View style={{ backgroundColor: c + '26', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 }}>
+    <View style={{ backgroundColor: c + '22', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 }}>
       <Text style={{ color: c, fontSize: 12, fontWeight: '700' }}>{label}</Text>
     </View>
   );
@@ -231,20 +225,21 @@ export function Button({
   style?: StyleProp<ViewStyle>;
 }) {
   const { colors } = useApp();
-  const bg = variant === 'primary' ? colors.accent : variant === 'danger' ? colors.danger : colors.surface2;
-  const fg = variant === 'primary' ? '#06231E' : variant === 'danger' ? '#fff' : colors.text;
+  const bg = variant === 'primary' ? colors.accent : variant === 'danger' ? colors.danger : colors.surface;
+  const fg = variant === 'primary' ? colors.onAccent : variant === 'danger' ? '#fff' : colors.text;
   return (
     <Pressable
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: bg, opacity: disabled ? 0.4 : pressed ? 0.8 : 1 },
+        { backgroundColor: bg, opacity: disabled ? 0.4 : pressed ? 0.85 : 1 },
+        variant === 'ghost' && { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
         style,
       ]}
     >
       {icon && <Feather name={icon} size={18} color={fg} />}
-      <Text style={{ color: fg, fontWeight: '700', fontSize: 15 }}>{label}</Text>
+      <Text style={{ color: fg, fontWeight: '700', fontSize: 15.5 }}>{label}</Text>
     </Pressable>
   );
 }
@@ -261,10 +256,10 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
           {
             backgroundColor: colors.surface,
             borderColor: colors.border,
-            borderWidth: 1,
+            borderWidth: StyleSheet.hairlineWidth,
             borderRadius: radius.md,
             paddingHorizontal: 14,
-            paddingVertical: 12,
+            paddingVertical: 13,
             color: colors.text,
             fontSize: 15,
           },
@@ -278,30 +273,32 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
 export function Empty({ icon, title, text }: { icon: IconName; title: string; text?: string }) {
   const { colors } = useApp();
   return (
-    <View style={{ alignItems: 'center', paddingVertical: 60, paddingHorizontal: 32 }}>
-      <MaterialCommunityIcons name={icon} size={48} color={colors.textFaint} />
-      <Text style={{ color: colors.text, fontSize: 17, fontWeight: '700', marginTop: 14 }}>{title}</Text>
+    <View style={{ alignItems: 'center', paddingVertical: 56, paddingHorizontal: 32 }}>
+      <View style={{ width: 76, height: 76, borderRadius: 24, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+        <MaterialCommunityIcons name={icon} size={34} color={colors.textDim} />
+      </View>
+      <Text style={{ color: colors.text, fontSize: 19, fontWeight: '700', marginTop: 16 }}>{title}</Text>
       {text && <Text style={{ color: colors.textDim, textAlign: 'center', marginTop: 6 }}>{text}</Text>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, gap: 8 },
-  headerTitle: { flex: 1, fontSize: 19, fontWeight: '700', textAlign: 'center' },
-  iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  badgeDot: { position: 'absolute', top: 2, right: 2, minWidth: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
-  badgeDotText: { color: '#fff', fontSize: 11, fontWeight: '800' },
-  tileWrap: { width: '20%', alignItems: 'center', marginBottom: 18 },
-  tile: { width: 64, height: 64, borderRadius: 20, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  tileInner: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  tileBadge: { position: 'absolute', top: -10, right: -12, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 10 },
-  tileBadgeText: { fontSize: 11, fontWeight: '800' },
-  tileLabel: { marginTop: 8, fontSize: 12.5, fontWeight: '600' },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingTop: 6, paddingBottom: 10, gap: 10 },
+  headerTitle: { flex: 1, fontSize: 21, fontWeight: '700', letterSpacing: -0.3 },
+  iconBtn: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
+  badgeDot: { position: 'absolute', top: 1, right: 1, minWidth: 18, height: 18, borderRadius: 9, borderWidth: 2, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
+  badgeDotText: { color: '#fff', fontSize: 10, fontWeight: '800' },
+  tileWrap: { alignItems: 'center', marginBottom: 18 },
+  tile: { width: 60, height: 60, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  tileBadge: { position: 'absolute', top: -7, right: -12, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8, borderWidth: 2 },
+  tileBadgeText: { fontSize: 10.5, fontWeight: '800' },
+  tileLabel: { marginTop: 8, fontSize: 12.5, fontWeight: '500' },
   row: { flexDirection: 'row', alignItems: 'center', paddingLeft: 14 },
-  rowIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  rowBody: { flex: 1, flexDirection: 'row', alignItems: 'center', marginLeft: 14, paddingVertical: 16, paddingRight: 14 },
-  rowTitle: { fontSize: 16, fontWeight: '600' },
-  chip: { paddingHorizontal: 16, paddingVertical: 9, borderRadius: 20, borderWidth: 1 },
-  button: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', paddingVertical: 14, borderRadius: radius.md },
+  rowIcon: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  rowBody: { flex: 1, flexDirection: 'row', alignItems: 'center', marginLeft: 14, paddingVertical: 15, paddingRight: 14 },
+  rowTitle: { fontSize: 15.5, fontWeight: '600' },
+  sectionTitle: { flexDirection: 'row', alignItems: 'center', marginTop: 26, marginBottom: 12, paddingHorizontal: 2 },
+  chip: { paddingHorizontal: 15, paddingVertical: 8, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth },
+  button: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', paddingVertical: 15, borderRadius: radius.md },
 });

@@ -1,6 +1,7 @@
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from './Text';
 import type { IconName } from '../data/modules';
 import { ORDU_CENTER } from '../data/items';
 import { useApp } from '../lib/store';
@@ -64,18 +65,16 @@ export default function WeatherPill() {
   const d = describe(w.code);
   return (
     <>
-      <Pressable onPress={() => setOpen(true)} style={[styles.pill, { backgroundColor: colors.surface2 }]}>
-        <MaterialCommunityIcons name={d.icon} size={28} color={colors.textDim} />
-        <View>
-          <Text style={{ color: colors.text, fontSize: 20, fontWeight: '700' }}>{w.temp}°</Text>
-          <Text style={{ color: colors.textDim, fontSize: 12 }}>{d.text}</Text>
-        </View>
-        <Feather name="chevron-down" size={18} color={colors.textDim} />
+      <Pressable hitSlop={8} onPress={() => setOpen(true)} style={({ pressed }) => [styles.pill, pressed && { opacity: 0.6 }]}>
+        <MaterialCommunityIcons name={d.icon} size={20} color={colors.accent} />
+        <Text style={{ color: colors.text, fontSize: 15, fontWeight: '700' }}>{w.temp}°</Text>
+        <Text style={{ color: colors.textDim, fontSize: 15 }}>{d.text}</Text>
+        <Feather name="chevron-down" size={15} color={colors.textDim} />
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay }]} onPress={() => setOpen(false)} />
         <View style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <Text style={{ color: colors.text, fontSize: 18, fontWeight: '800', marginBottom: 4 }}>Ordu · 5 günlük tahmin</Text>
+          <Text style={{ color: colors.text, fontSize: 20, fontWeight: '700', marginBottom: 4 }}>Ordu, 5 günlük tahmin</Text>
           <Text style={{ color: colors.textDim, marginBottom: 12 }}>Şu an {w.temp}°, {d.text.toLocaleLowerCase('tr-TR')}</Text>
           {w.days.map((day) => {
             const dd = describe(day.code);
@@ -96,7 +95,7 @@ export default function WeatherPill() {
 }
 
 const styles = StyleSheet.create({
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 28 },
-  sheet: { position: 'absolute', top: 120, left: 20, right: 20, borderRadius: 24, padding: 20, borderWidth: 1 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' },
+  sheet: { position: 'absolute', top: 120, left: 20, right: 20, borderRadius: 24, padding: 20, borderWidth: StyleSheet.hairlineWidth },
   dayRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth },
 });

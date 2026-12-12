@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React from 'react';
-import { Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
+import { Pressable, SectionList, StyleSheet, View } from 'react-native';
+import { Text } from '../../../components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Empty, Screen } from '../../../components/ui';
 import { tl, useApp } from '../../../lib/store';
@@ -60,7 +61,7 @@ export default function ShopMenu() {
                 </View>
               ) : (
                 <Pressable onPress={() => addToCart(shop, item)} style={[styles.add, { backgroundColor: colors.accent }]}>
-                  <Feather name="plus" size={20} color="#06231E" />
+                  <Feather name="plus" size={20} color={colors.onAccent} />
                 </Pressable>
               )}
             </View>
@@ -72,11 +73,11 @@ export default function ShopMenu() {
           onPress={() => router.push('/sepet')}
           style={[styles.cartBar, { backgroundColor: colors.accent, bottom: insets.bottom + 16 }]}
         >
-          <View style={styles.cartCount}>
-            <Text style={{ color: '#fff', fontWeight: '800' }}>{count}</Text>
+          <View style={[styles.cartCount, { backgroundColor: colors.onAccent }]}>
+            <Text style={{ color: colors.accent, fontWeight: '800' }}>{count}</Text>
           </View>
-          <Text style={{ color: '#06231E', fontWeight: '800', fontSize: 16, flex: 1 }}>Sepete git</Text>
-          <Text style={{ color: '#06231E', fontWeight: '800', fontSize: 16 }}>{tl(total)}</Text>
+          <Text style={{ color: colors.onAccent, fontWeight: '800', fontSize: 16, flex: 1 }}>Sepete git</Text>
+          <Text style={{ color: colors.onAccent, fontWeight: '800', fontSize: 16 }}>{tl(total)}</Text>
         </Pressable>
       )}
     </Screen>
@@ -88,5 +89,5 @@ const styles = StyleSheet.create({
   add: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 20 },
   cartBar: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 22 },
-  cartCount: { backgroundColor: '#06231E', width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  cartCount: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
 });

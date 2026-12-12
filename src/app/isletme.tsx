@@ -1,5 +1,6 @@
 import React from 'react';
-import { Alert, FlatList, RefreshControl, Text, View } from 'react-native';
+import { Alert, FlatList, RefreshControl, View } from 'react-native';
+import { Text } from '../components/Text';
 import { Badge, Button, Card, Empty, Screen } from '../components/ui';
 import { tl, useApp, useShopOrders, type OrderStatus } from '../lib/store';
 import { errorText } from '../lib/supabase';

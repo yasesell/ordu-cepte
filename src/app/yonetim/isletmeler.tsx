@@ -1,7 +1,8 @@
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AdminGuard from '../../components/AdminGuard';
 import { Badge, Empty, Screen } from '../../components/ui';
@@ -68,8 +69,8 @@ function Shops() {
         onPress={() => router.push('/yonetim/isletme')}
         style={{ position: 'absolute', right: 20, bottom: insets.bottom + 24, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, paddingVertical: 15, borderRadius: 30, backgroundColor: colors.accent, elevation: 6 }}
       >
-        <Feather name="plus" size={22} color="#06231E" />
-        <Text style={{ color: '#06231E', fontWeight: '800', fontSize: 15 }}>İşletme ekle</Text>
+        <Feather name="plus" size={22} color={colors.onAccent} />
+        <Text style={{ color: colors.onAccent, fontWeight: '800', fontSize: 15 }}>İşletme ekle</Text>
       </Pressable>
     </Screen>
   );

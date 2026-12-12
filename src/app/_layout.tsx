@@ -1,7 +1,11 @@
+import { BricolageGrotesque_600SemiBold, BricolageGrotesque_700Bold, BricolageGrotesque_800ExtraBold } from '@expo-google-fonts/bricolage-grotesque';
+import { Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold, Figtree_800ExtraBold } from '@expo-google-fonts/figtree';
+import { useFonts } from 'expo-font';
 import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
-import { Pressable, ScrollView, Text } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import { Text } from '../components/Text';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppProvider, useApp } from '../lib/store';
 
@@ -27,6 +31,18 @@ function Root() {
 }
 
 export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({
+    BricolageGrotesque_600SemiBold,
+    BricolageGrotesque_700Bold,
+    BricolageGrotesque_800ExtraBold,
+    Figtree_400Regular,
+    Figtree_500Medium,
+    Figtree_600SemiBold,
+    Figtree_700Bold,
+    Figtree_800ExtraBold,
+  });
+  // Yazı tipleri uygulamanın içinde; yükleme anlık. Hata olursa sistem yazı tipiyle devam edilir.
+  if (!fontsLoaded && !fontError) return <View style={{ flex: 1, backgroundColor: '#0A1A1E' }} />;
   return (
     <SafeAreaProvider>
       <AppProvider>
@@ -39,12 +55,12 @@ export default function RootLayout() {
 /** Ekran çizilirken hata olursa uygulama kapanmak yerine hatayı gösterir */
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: '#0E1525' }} contentContainerStyle={{ padding: 24, paddingTop: 80 }}>
+    <ScrollView style={{ flex: 1, backgroundColor: '#0A1A1E' }} contentContainerStyle={{ padding: 24, paddingTop: 80 }}>
       <Text style={{ color: '#F2F4F8', fontSize: 22, fontWeight: '800' }}>Bir hata oluştu</Text>
       <Text selectable style={{ color: '#F27A8A', marginTop: 12, fontSize: 14 }}>{error.message}</Text>
       <Text selectable style={{ color: '#626C84', marginTop: 12, fontSize: 11 }}>{error.stack?.slice(0, 1500)}</Text>
-      <Pressable onPress={retry} style={{ marginTop: 24, backgroundColor: '#6FD3C1', padding: 14, borderRadius: 14, alignItems: 'center' }}>
-        <Text style={{ color: '#06231E', fontWeight: '800' }}>Tekrar dene</Text>
+      <Pressable onPress={retry} style={{ marginTop: 24, backgroundColor: '#DDA65E', padding: 14, borderRadius: 14, alignItems: 'center' }}>
+        <Text style={{ color: '#2A1A08', fontWeight: '800' }}>Tekrar dene</Text>
       </Pressable>
     </ScrollView>
   );

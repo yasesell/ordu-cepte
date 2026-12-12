@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../components/Text';
 import { Screen } from '../components/ui';
 import { BUS_LINES, nextDepartures } from '../data/items';
 import { useApp } from '../lib/store';

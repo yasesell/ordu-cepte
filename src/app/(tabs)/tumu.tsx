@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { Text, TextInput } from '../../components/Text';
 import { Screen, ModuleTile, SectionTitle } from '../../components/ui';
 import { moduleHref, MODULES } from '../../data/modules';
 import { useApp } from '../../lib/store';
@@ -19,7 +20,7 @@ export default function AllModules() {
 
   return (
     <Screen title="Tüm hizmetler" back={false}>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 140 }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}>
         <TextInput
           value={q}
           onChangeText={setQ}

@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { errorText } from '../../lib/supabase';
 import React, { useEffect, useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { Button, Card, Field, Row, Screen, SectionTitle } from '../../components/ui';
 import { useApp } from '../../lib/store';
 
@@ -12,7 +13,7 @@ export default function Profile() {
 
   return (
     <Screen title="Profil" back={false}>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 140 }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}>
         {!signedIn ? (
           <Card style={{ padding: 22, alignItems: 'center' }}>
             <Text style={{ color: colors.text, fontSize: 20, fontWeight: '800' }}>Ordu Cepte'ye katıl</Text>
@@ -25,7 +26,7 @@ export default function Profile() {
         <>
         <Card style={{ padding: 20, alignItems: 'center' }}>
           <View style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: '#7FB2FF', fontSize: 30, fontWeight: '800' }}>{account.name.slice(0, 2).toLocaleUpperCase('tr-TR')}</Text>
+            <Text style={{ color: colors.accent, fontSize: 30, fontWeight: '800' }}>{account.name.slice(0, 2).toLocaleUpperCase('tr-TR')}</Text>
           </View>
           <Text style={{ color: colors.text, fontSize: 22, fontWeight: '800', marginTop: 12 }}>{account.name}</Text>
           <Text style={{ color: colors.textDim, marginTop: 2 }}>{account.type} hesap{backend && user?.email ? ` · ${user.email}` : ''}</Text>

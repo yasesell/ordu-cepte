@@ -1,7 +1,8 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text } from '../../components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { REELS } from '../../data/items';
 import { shareText } from '../../lib/actions';
@@ -11,12 +12,17 @@ import { shareText } from '../../lib/actions';
  * expo-video ile gerçek videolar oynatılacak.
  */
 export default function Reels() {
-  const { height, width } = useWindowDimensions();
+  const dims = useWindowDimensions();
+  const width = dims.width;
+  // Alt menü ekrana oturduğu için sayfa yüksekliği listenin gerçek yüksekliğidir
+  const [height, setHeight] = useState(dims.height);
   const insets = useSafeAreaInsets();
   const [liked, setLiked] = useState<string[]>([]);
 
   return (
     <FlatList
+      onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
+      style={{ flex: 1, backgroundColor: '#000' }}
       data={REELS}
       keyExtractor={(r) => r.id}
       pagingEnabled
@@ -33,7 +39,7 @@ export default function Reels() {
             <View style={styles.center}>
               <MaterialCommunityIcons name="play-circle-outline" size={84} color="rgba(255,255,255,0.75)" />
             </View>
-            <View style={[styles.bottom, { paddingBottom: insets.bottom + 120 }]}>
+            <View style={[styles.bottom, { paddingBottom: 28 }]}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.by}>{item.by}</Text>
                 <Text style={styles.title}>{item.title}</Text>

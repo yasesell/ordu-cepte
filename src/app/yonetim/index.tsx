@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { RefreshControl, ScrollView, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
+import { Text } from '../../components/Text';
 import AdminGuard from '../../components/AdminGuard';
 import { Card, Row, Screen, SectionTitle } from '../../components/ui';
 import * as api from '../../lib/api';

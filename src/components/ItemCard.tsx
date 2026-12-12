@@ -1,7 +1,8 @@
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from './Text';
 import type { Item } from '../data/items';
 import { getModule } from '../data/modules';
 import { callPhone } from '../lib/actions';
@@ -25,10 +26,10 @@ export default function ItemCard({ item, showModule }: { item: Item; showModule?
       ]}
     >
       <View style={[styles.icon, { backgroundColor: color + '22' }]}>
-        <MaterialCommunityIcons name={m?.icon ?? 'information-outline'} size={24} color={color} />
+        <MaterialCommunityIcons name={m?.icon ?? 'information-outline'} size={22} color={color} />
       </View>
       <View style={{ flex: 1 }}>
-        {showModule && m && <Text style={{ color, fontSize: 12, fontWeight: '700', marginBottom: 2 }}>{m.name}</Text>}
+        {showModule && m && <Text style={{ color: colors.textDim, fontSize: 12, fontWeight: '600', marginBottom: 2 }}>{m.name}</Text>}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Text numberOfLines={2} style={[styles.title, { color: colors.text }]}>
             {item.title}
@@ -48,7 +49,7 @@ export default function ItemCard({ item, showModule }: { item: Item; showModule?
       </View>
       <View style={{ gap: 8, alignItems: 'center' }}>
         <Pressable hitSlop={8} onPress={() => toggleFavorite(item.id)}>
-          <MaterialCommunityIcons name={fav ? 'heart' : 'heart-outline'} size={22} color={fav ? '#F27A8A' : colors.textFaint} />
+          <MaterialCommunityIcons name={fav ? 'heart' : 'heart-outline'} size={22} color={fav ? colors.danger : colors.textFaint} />
         </Pressable>
         {item.phone && (
           <Pressable hitSlop={8} onPress={() => callPhone(item.phone!)} style={[styles.call, { backgroundColor: colors.success }]}>
@@ -61,9 +62,9 @@ export default function ItemCard({ item, showModule }: { item: Item; showModule?
 }
 
 const styles = StyleSheet.create({
-  card: { flexDirection: 'row', gap: 14, padding: 14, borderRadius: radius.lg, borderWidth: 1, marginBottom: 10, alignItems: 'flex-start' },
-  icon: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 16, fontWeight: '700', flexShrink: 1 },
+  card: { flexDirection: 'row', gap: 14, padding: 14, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, marginBottom: 10, alignItems: 'flex-start' },
+  icon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 16, fontWeight: '700', flexShrink: 1, letterSpacing: -0.1 },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, flexWrap: 'wrap' },
-  call: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  call: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
 });

@@ -45,7 +45,8 @@
             "enableMinifyInReleaseBuilds": false
           }
         }
-      ]
+      ],
+      "expo-font"
     ],
     "scheme": "orducepte",
     "backgroundColor": "#0E1525",

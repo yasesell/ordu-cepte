@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React from 'react';
-import { FlatList, RefreshControl, Text, View } from 'react-native';
+import { FlatList, RefreshControl, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { Badge, Button, Card, Chip, Empty, Screen } from '../../components/ui';
 import { tl, useApp, type Order } from '../../lib/store';
 
