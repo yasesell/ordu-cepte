@@ -100,7 +100,7 @@ export function ModuleTile({
           </View>
         )}
       </View>
-      <Text numberOfLines={1} style={[styles.tileLabel, { color: colors.text }]}>
+      <Text numberOfLines={2} style={[styles.tileLabel, { color: colors.text }]}>
         {name}
       </Text>
     </Pressable>
@@ -293,7 +293,7 @@ const styles = StyleSheet.create({
   tile: { width: 60, height: 60, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   tileBadge: { position: 'absolute', top: -7, right: -12, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8, borderWidth: 2 },
   tileBadgeText: { fontSize: 10.5, fontWeight: '800' },
-  tileLabel: { marginTop: 8, fontSize: 12.5, fontWeight: '500' },
+  tileLabel: { marginTop: 8, fontSize: 12, fontWeight: '500', textAlign: 'center', paddingHorizontal: 2, lineHeight: 15 },
   row: { flexDirection: 'row', alignItems: 'center', paddingLeft: 14 },
   rowIcon: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   rowBody: { flex: 1, flexDirection: 'row', alignItems: 'center', marginLeft: 14, paddingVertical: 15, paddingRight: 14 },

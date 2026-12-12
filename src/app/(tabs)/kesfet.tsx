@@ -33,7 +33,7 @@ export default function Explore() {
           {places.map((g, i) => (
             <Pressable key={g.id} onPress={() => router.push(`/detay/${g.id}` as never)}>
               <LinearGradient
-                colors={[['#1B3A4B', '#5BD69B'], ['#2A1B4B', '#9B8CF2'], ['#3A2618', '#F2994A'], ['#0E2A3B', '#5AB4F0'], ['#22303F', '#E0E7FF']][i % 5] as [string, string]}
+                colors={[['#103038', '#3E9FA8'], ['#2A2417', '#B98444'], ['#12302A', '#3E9E74'], ['#1A2A3D', '#4F78C8'], ['#2B2238', '#9170D6']][i % 5] as [string, string]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
                 style={styles.place}

@@ -90,7 +90,7 @@ export function Rail({ moduleId, title, limit = 8 }: { moduleId: string; title?:
         <View style={[styles.headIcon, { backgroundColor: m.color + (isDark ? '26' : '1C') }]}>
           <MaterialCommunityIcons name={m.icon} size={19} color={m.color} />
         </View>
-        <Text style={[styles.headTitle, { color: colors.text }]}>{title ?? m.name}</Text>
+        <Text numberOfLines={1} style={[styles.headTitle, { color: colors.text }]}>{title ?? m.name}</Text>
         <Pressable hitSlop={8} onPress={() => router.push(moduleHref(m) as never)} style={styles.headLink}>
           <Text style={{ color: colors.textDim, fontSize: 14, fontWeight: '600' }}>Tümünü gör</Text>
           <Feather name="chevron-right" size={16} color={colors.textDim} />
@@ -121,6 +121,6 @@ const styles = StyleSheet.create({
   meta: { fontSize: 13, marginTop: 4 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, marginBottom: 12 },
   headIcon: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  headTitle: { flex: 1, fontSize: 20, fontFamily: fonts.display, letterSpacing: -0.3 },
+  headTitle: { flex: 1, fontSize: 19, fontFamily: fonts.display, letterSpacing: -0.3 },
   headLink: { flexDirection: 'row', alignItems: 'center', gap: 2 },
 });

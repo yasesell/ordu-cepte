@@ -52,8 +52,8 @@ export default function Home() {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView contentContainerStyle={{ paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
         {/* Başlık: selamlama, şehir, hava; arkada Boztepe silüeti */}
-        <View style={{ paddingTop: insets.top + 4, paddingBottom: 64 }}>
-          <OrduSkyline height={140} />
+        <View style={{ paddingTop: insets.top + 4, paddingBottom: 92 }}>
+          <OrduSkyline height={92} />
           <View style={styles.topBar}>
             <IconButton icon="menu" filled={false} size={23} onPress={() => setMenu(true)} />
             <View style={{ flex: 1 }} />
@@ -84,7 +84,7 @@ export default function Home() {
             style={({ pressed }) => [styles.ask, { backgroundColor: colors.surface, borderColor: colors.border }, pressed && { opacity: 0.85 }]}
           >
             <MaterialCommunityIcons name="creation" size={22} color={colors.accent} />
-            <Text style={{ flex: 1, color: colors.textDim, fontSize: 15.5 }}>Şehre sor: nöbetçi eczane nerede?</Text>
+            <Text numberOfLines={1} style={{ flex: 1, color: colors.textDim, fontSize: 15.5 }}>Şehre sor: eczane, otobüs, etkinlik…</Text>
             <View style={[styles.askGo, { backgroundColor: colors.accent }]}>
               <Feather name="arrow-up" size={18} color={colors.onAccent} />
             </View>
