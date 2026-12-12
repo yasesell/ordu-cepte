@@ -31,7 +31,7 @@ type ListingRow = {
   created_at: string;
 };
 
-export type Profile = { id: string; name: string; account_type: 'Bireysel' | 'Kurumsal'; phone: string | null };
+export type Profile = { id: string; name: string; account_type: 'Bireysel' | 'Kurumsal'; phone: string | null; is_admin?: boolean };
 
 export type DbOrder = {
   id: string;
@@ -300,4 +300,149 @@ export async function deleteMyAccount() {
 
 export async function signOut() {
   await db().auth.signOut();
+}
+
+// ---------- Bildirimler ----------
+export type AppNotification = {
+  id: string;
+  title: string;
+  body: string | null;
+  icon: string;
+  color: string;
+  link: string | null;
+  created_at: string;
+};
+
+export async function fetchNotifications(): Promise<AppNotification[]> {
+  const { data, error } = await db().from('notifications').select('*').order('created_at', { ascending: false }).limit(100);
+  if (error) throw error;
+  return data as AppNotification[];
+}
+
+export function subscribeNotifications(onChange: () => void) {
+  const ch = db()
+    .channel(`notifications-${++channelSeq}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, onChange)
+    .subscribe();
+  return () => {
+    db().removeChannel(ch);
+  };
+}
+
+// ---------- Yönetim (yalnızca yönetici; yetkiyi veritabanı denetler) ----------
+export async function sendNotification(n: { title: string; body?: string; icon?: string; color?: string; link?: string }, userId: string) {
+  const { error } = await db().from('notifications').insert({
+    title: n.title,
+    body: n.body || null,
+    icon: n.icon ?? 'bullhorn-outline',
+    color: n.color ?? '#5AB4F0',
+    link: n.link || null,
+    created_by: userId,
+  });
+  if (error) throw error;
+}
+
+export async function deleteNotification(id: string) {
+  const { error } = await db().from('notifications').delete().eq('id', id);
+  if (error) throw error;
+}
+
+export type ListingInput = {
+  module_id: string;
+  title: string;
+  subtitle?: string | null;
+  body?: string | null;
+  category?: string | null;
+  phone?: string | null;
+  address?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  price?: string | null;
+  date_text?: string | null;
+  badge?: string | null;
+  badge_color?: string | null;
+};
+
+/** id verilirse günceller, verilmezse yeni kayıt (sahipsiz, yani resmi kayıt) ekler */
+export async function adminSaveListing(input: ListingInput, id?: string): Promise<Item> {
+  const q = id
+    ? db().from('listings').update(input).eq('id', id).select().single()
+    : db().from('listings').insert({ ...input, owner_id: null }).select().single();
+  const { data, error } = await q;
+  if (error) throw error;
+  return rowToItem(data as ListingRow);
+}
+
+export type ShopInput = { id: string; type: 'sofra' | 'cicek'; name: string; cuisine?: string; eta?: string; min_order: number; is_open?: boolean };
+
+export type AdminShop = ShopInput & { rating: number; is_open: boolean; owner_id: string | null; menu: MenuItem[] };
+
+export async function adminFetchShops(): Promise<AdminShop[]> {
+  const { data, error } = await db().from('shops').select('*, menu_items(*)').order('name');
+  if (error) throw error;
+  return (data as (ShopRow & { is_open: boolean })[]).map((s) => ({
+    id: s.id,
+    type: s.type,
+    name: s.name,
+    cuisine: s.cuisine ?? '',
+    eta: s.eta ?? '',
+    min_order: s.min_order,
+    rating: Number(s.rating),
+    is_open: s.is_open,
+    owner_id: s.owner_id,
+    menu: s.menu_items
+      .sort((a, b) => a.sort - b.sort)
+      .map((m) => ({ id: m.id, section: m.section, name: m.name, desc: m.description ?? undefined, price: m.price })),
+  }));
+}
+
+export async function adminSaveShop(s: ShopInput, isNew: boolean) {
+  const { error } = isNew ? await db().from('shops').insert(s) : await db().from('shops').update(s).eq('id', s.id);
+  if (error) throw error;
+}
+
+export async function adminDeleteShop(id: string) {
+  const { error } = await db().from('shops').delete().eq('id', id);
+  if (error) throw error;
+}
+
+export async function adminSaveMenuItem(shopId: string, m: { id?: string; section: string; name: string; description?: string; price: number; sort: number }) {
+  const row = { shop_id: shopId, section: m.section, name: m.name, description: m.description || null, price: m.price, sort: m.sort };
+  const { error } = m.id
+    ? await db().from('menu_items').update(row).eq('id', m.id)
+    : await db().from('menu_items').insert({ ...row, id: `${shopId}-${Date.now().toString(36)}` });
+  if (error) throw error;
+}
+
+export async function adminDeleteMenuItem(id: string) {
+  const { error } = await db().from('menu_items').delete().eq('id', id);
+  if (error) throw error;
+}
+
+export async function adminAssignShopOwner(shopId: string, email: string): Promise<'atandi' | 'bekliyor'> {
+  const { data, error } = await db().rpc('assign_shop_owner', { p_shop_id: shopId, p_email: email });
+  if (error) throw error;
+  return data as 'atandi' | 'bekliyor';
+}
+
+export async function adminShopOwners(): Promise<{ shop_id: string; email: string; status: 'atandi' | 'bekliyor' }[]> {
+  const { data, error } = await db().rpc('admin_shop_owners');
+  if (error) throw error;
+  return data as { shop_id: string; email: string; status: 'atandi' | 'bekliyor' }[];
+}
+
+export type AdminStats = {
+  users: number;
+  users_7d: number;
+  listings: number;
+  user_listings: number;
+  orders_today: number;
+  orders_total: number;
+  shops: number;
+};
+
+export async function adminStats(): Promise<AdminStats> {
+  const { data, error } = await db().rpc('admin_stats');
+  if (error) throw error;
+  return data as AdminStats;
 }

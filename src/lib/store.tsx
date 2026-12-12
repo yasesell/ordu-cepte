@@ -3,7 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import { router } from 'expo-router';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useColorScheme } from 'react-native';
-import { ITEMS, SHOPS, type Item, type MenuItem, type Shop } from '../data/items';
+import { ITEMS, NOTIFICATIONS, SHOPS, type Item, type MenuItem, type Shop } from '../data/items';
 import * as api from './api';
 import { BACKEND_ENABLED, supabase } from './supabase';
 import { dark, light, type Palette } from './theme';
@@ -37,6 +37,8 @@ type Local = {
   orders: Order[];
   account: Account;
   accounts: Account[];
+  /** Zil ekranının en son açıldığı an (okunmamış sayısı için) */
+  seenNotificationsAt: number;
 };
 
 const DEFAULTS: Local = {
@@ -50,7 +52,19 @@ const DEFAULTS: Local = {
     { name: 'Misafir', type: 'Bireysel' },
     { name: 'İşletmem', type: 'Kurumsal' },
   ],
+  seenNotificationsAt: 0,
 };
+
+/** Çevrimdışı modda gösterilen örnek bildirimler */
+const SAMPLE_NOTIFICATIONS: api.AppNotification[] = NOTIFICATIONS.map((n, i) => ({
+  id: n.id,
+  title: n.title,
+  body: n.body,
+  icon: n.icon,
+  color: n.color,
+  link: null,
+  created_at: new Date(Date.now() - (i + 1) * 3600_000).toISOString(),
+}));
 
 const KEY = 'ordu-cepte:v1';
 const DELIVERY = 25;
@@ -99,6 +113,14 @@ type Ctx = {
   clearCart: () => void;
   placeOrder: (address: string, note?: string, promo?: string) => Promise<Order>;
   setOrderStatus: (orderId: string, status: OrderStatus) => Promise<void>;
+
+  // bildirimler ve yönetim
+  notifications: api.AppNotification[];
+  unreadCount: number;
+  seenAt: number;
+  markNotificationsSeen: () => void;
+  refreshNotifications: () => Promise<void>;
+  isAdmin: boolean;
 };
 
 const AppContext = createContext<Ctx | null>(null);
@@ -134,6 +156,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [remoteFavs, setRemoteFavs] = useState<string[]>([]);
   const [remoteOrders, setRemoteOrders] = useState<Order[]>([]);
   const [remoteShops, setRemoteShops] = useState<AppShop[]>(BACKEND_ENABLED ? [] : SHOPS);
+  const [remoteNotifs, setRemoteNotifs] = useState<api.AppNotification[]>([]);
   const userId = session?.user.id;
   const userIdRef = useRef<string | undefined>(undefined);
   userIdRef.current = userId;
@@ -164,7 +187,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!BACKEND_ENABLED) return;
     setListingsLoading(true);
     try {
-      setRemoteListings(await api.fetchListings(userIdRef.current));
+      const [l, sh] = await Promise.all([api.fetchListings(userIdRef.current), api.fetchShops()]);
+      setRemoteListings(l);
+      setRemoteShops(sh);
     } catch {
       // bağlantı yoksa son liste kalır
     } finally {
@@ -179,11 +204,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch {}
   }, []);
 
-  // herkese açık veriler
+  const refreshNotifications = useCallback(async () => {
+    if (!BACKEND_ENABLED) return;
+    try {
+      setRemoteNotifs(await api.fetchNotifications());
+    } catch {}
+  }, []);
+
+  // herkese açık veriler (bildirimler canlı gelir)
   useEffect(() => {
     if (!BACKEND_ENABLED) return;
     api.fetchShops().then(setRemoteShops).catch(() => {});
-  }, []);
+    refreshNotifications();
+    return api.subscribeNotifications(refreshNotifications);
+  }, [refreshNotifications]);
 
   // giriş/çıkışta kişisel veriler
   useEffect(() => {
@@ -231,6 +265,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const orders = backend ? remoteOrders.filter((o) => o.userId === user?.id) : local.orders;
     const shops = backend ? remoteShops : SHOPS;
     const myShops = backend && user ? remoteShops.filter((s) => s.ownerId === user.id) : [];
+    const notifications = backend ? remoteNotifs : SAMPLE_NOTIFICATIONS;
+    const unreadCount = notifications.filter((n) => new Date(n.created_at).getTime() > local.seenNotificationsAt).length;
 
     const account: Account = backend
       ? { name: profile?.name ?? (user ? user.email?.split('@')[0] ?? 'Üye' : 'Misafir'), type: profile?.account_type ?? 'Bireysel' }
@@ -389,8 +425,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         await api.updateOrderStatus(orderId, status);
         setRemoteOrders((o) => o.map((x) => (x.id === orderId ? { ...x, status } : x)));
       },
+
+      notifications,
+      unreadCount,
+      seenAt: local.seenNotificationsAt,
+      markNotificationsSeen: () => patch({ seenNotificationsAt: Date.now() }),
+      refreshNotifications,
+      isAdmin: backend && !!user && !!profile?.is_admin,
     };
-  }, [local, ready, isDark, session, profile, remoteListings, listingsLoading, remoteFavs, remoteOrders, remoteShops, cart, cartShop, addToCart, patch, refreshListings, refreshOrders]);
+  }, [local, ready, isDark, session, profile, remoteListings, listingsLoading, remoteFavs, remoteOrders, remoteShops, remoteNotifs, cart, cartShop, addToCart, patch, refreshListings, refreshOrders, refreshNotifications]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

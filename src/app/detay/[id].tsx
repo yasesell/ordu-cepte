@@ -14,7 +14,7 @@ import { darkMapStyle } from '../../lib/theme';
 
 export default function Detail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { colors, isDark, favorites, toggleFavorite, removeMyItem, backend, requireLogin } = useApp();
+  const { colors, isDark, favorites, toggleFavorite, removeMyItem, backend, requireLogin, isAdmin, refreshListings } = useApp();
   const insets = useSafeAreaInsets();
   const item = useItem(id);
 
@@ -110,6 +110,41 @@ export default function Detail() {
               ])
             }
           />
+        )}
+
+        {isAdmin && !item.mine && (
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 18 }}>
+            {!item.ownerId && (
+              <Button
+                style={{ flex: 1 }}
+                label="Düzenle"
+                icon="edit-2"
+                variant="ghost"
+                onPress={() => router.push({ pathname: '/yonetim/kayit', params: { id: item.id } } as never)}
+              />
+            )}
+            <Button
+              style={{ flex: 1 }}
+              label={item.ownerId ? 'İlanı kaldır' : 'Sil'}
+              icon="trash-2"
+              variant="danger"
+              onPress={() =>
+                Alert.alert('Yönetici: sil', `"${item.title}" kalıcı olarak silinecek.`, [
+                  { text: 'Vazgeç', style: 'cancel' },
+                  {
+                    text: 'Sil',
+                    style: 'destructive',
+                    onPress: () =>
+                      api
+                        .deleteListing(item.id)
+                        .then(refreshListings)
+                        .then(() => router.back())
+                        .catch((e) => Alert.alert('Silinemedi', errorText(e))),
+                  },
+                ])
+              }
+            />
+          </View>
         )}
 
         {item.mine && (

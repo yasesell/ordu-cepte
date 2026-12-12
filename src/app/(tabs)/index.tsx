@@ -8,14 +8,14 @@ import CityMap from '../../components/CityMap';
 import SideMenu from '../../components/SideMenu';
 import { IconButton, ModuleTile } from '../../components/ui';
 import WeatherPill from '../../components/WeatherPill';
-import { CHATS, NOTIFICATIONS } from '../../data/items';
+import { CHATS } from '../../data/items';
 import { getModule, HOME_MODULE_IDS, moduleHref, MODULES } from '../../data/modules';
 import { useApp, useItems } from '../../lib/store';
 
 const PROMPTS = ['Yakında açık kafe var mı?', 'Nöbetçi eczane nerede?', 'Boztepe\'ye nasıl giderim?', 'Bu akşam etkinlik var mı?'];
 
 export default function Home() {
-  const { colors, backend } = useApp();
+  const { colors, backend, unreadCount } = useApp();
   const insets = useSafeAreaInsets();
   const [menu, setMenu] = useState(false);
   const [q, setQ] = useState('');
@@ -42,7 +42,7 @@ export default function Home() {
           <View style={{ flex: 1, alignItems: 'center' }}>
             <WeatherPill />
           </View>
-          <IconButton icon="bell" filled={false} size={24} badge={NOTIFICATIONS.length} onPress={() => router.push('/bildirimler')} />
+          <IconButton icon="bell" filled={false} size={24} badge={unreadCount || undefined} onPress={() => router.push('/bildirimler')} />
           <IconButton
             icon="message-circle"
             filled={false}

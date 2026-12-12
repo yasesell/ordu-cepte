@@ -6,7 +6,7 @@ import { Button, Card, Field, Row, Screen, SectionTitle } from '../../components
 import { useApp } from '../../lib/store';
 
 export default function Profile() {
-  const { colors, account, accounts, switchAccount, updateAccountName, orders, myItems, favorites, signedIn, backend, user, myShops } = useApp();
+  const { colors, account, accounts, switchAccount, updateAccountName, orders, myItems, favorites, signedIn, backend, user, myShops, isAdmin } = useApp();
   const [name, setName] = useState(account.name);
   useEffect(() => setName(account.name), [account.name]);
 
@@ -81,6 +81,7 @@ export default function Profile() {
           <Row icon="silverware-fork-knife" color="#F2994A" title="Siparişlerim" onPress={() => router.push('/siparislerim/sofra')} />
           <Row icon="heart-outline" color="#F27A8A" title="Favorilerim" onPress={() => router.push('/favoriler')} />
           <Row icon="plus-circle-outline" color={colors.accent} title="Yeni ilan ver" onPress={() => router.push('/ilan-ekle')} />
+          {isAdmin && <Row icon="shield-crown-outline" color="#F5A524" title="Yönetim paneli" onPress={() => router.push('/yonetim')} />}
           {myShops.length > 0 && <Row icon="store-cog-outline" color={colors.accent} title="İşletme paneli" onPress={() => router.push('/isletme')} />}
           <Row icon="cog-outline" color={colors.textDim} title="Ayarlar" onPress={() => router.push('/ayarlar')} last />
         </Card>

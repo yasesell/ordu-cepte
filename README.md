@@ -72,7 +72,7 @@ Supabase panelinde **Authentication → Emails** bölümünde hem **Confirm sign
 > Supabase'in yerleşik e-posta servisi saatte yalnızca birkaç e-posta gönderir; denemek için yeterli.
 > Yayına çıkmadan önce **Authentication → SMTP Settings** bölümüne kendi e-posta servisini (Resend, Brevo vb.) bağla.
 
-Sıfırdan başka bir projeye kurmak istersen: SQL Editor'de önce `supabase/schema.sql`, sonra `supabase/seed.sql` çalıştır ve `.env.example` dosyasını `.env` olarak doldur.
+Sıfırdan başka bir projeye kurmak istersen: SQL Editor'de sırayla `supabase/schema.sql`, `supabase/seed.sql` ve `supabase/admin.sql` çalıştır ve `.env.example` dosyasını `.env` olarak doldur.
 
 ### Neler canlı
 
@@ -99,6 +99,24 @@ Eczane, firma, haber, kampanya gibi kayıtları Supabase panelindeki **Table Edi
 npx eas-cli@latest env:create --name EXPO_PUBLIC_SUPABASE_URL --value https://qmvcpwjjvdkmkndyyitt.supabase.co --environment production --visibility plaintext
 npx eas-cli@latest env:create --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value sb_publishable_LAod-36H7v0dP6JX2f8wkw_7aa10wMh --environment production --visibility plaintext
 ```
+
+## Yönetim paneli
+
+Yönetici hesabıyla giriş yapınca yan menüde ve profilde **Yönetim paneli** görünür:
+- **Özet:** üye sayısı, bugünkü siparişler, kayıt sayıları
+- **Bildirim gönder:** herkesin zil ekranına anında düşer (tür, mesaj, dokununca açılacak bölüm)
+- **Şehir kayıtları:** eczane, haber, kampanya, duyuru, kesinti vb. ekle / düzenle / sil (koordinat girersen haritada görünür)
+- **İlan denetimi:** kullanıcı ilanlarını görüntüle ve kaldır
+- **İşletmeler ve menüler:** işletme ekle, aç/kapat, menü ürünleri, sahibini e-postayla ata
+
+Yeni yönetici eklemek için Supabase SQL Editor'de:
+```sql
+-- üyeyse hemen, değilse ilk girişinde yönetici olur
+insert into public.pending_admins (email) values ('kisi@mail.com') on conflict do nothing;
+update public.profiles p set is_admin = true from auth.users u where u.id = p.id and lower(u.email) = 'kisi@mail.com';
+```
+
+Yetkiyi uygulama değil veritabanı denetler: yönetici olmayan biri bu işlemleri API üzerinden de yapamaz, kendini yönetici yapamaz.
 
 ## Sonraki adımlar
 

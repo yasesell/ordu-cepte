@@ -16,7 +16,7 @@ export const SUPPORT = {
 };
 
 export default function SideMenu({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const { colors, isDark, setThemeMode, account, accounts, switchAccount, logout, signedIn, backend, myShops } = useApp();
+  const { colors, isDark, setThemeMode, account, accounts, switchAccount, logout, signedIn, backend, myShops, isAdmin } = useApp();
   const insets = useSafeAreaInsets();
   const x = useRef(new Animated.Value(-W)).current;
 
@@ -79,6 +79,12 @@ export default function SideMenu({ visible, onClose }: { visible: boolean; onClo
             </Pressable>
             <IconButton icon="repeat" onPress={nextAccount} />
           </Card>
+          )}
+
+          {isAdmin && (
+            <Card style={{ marginTop: 14 }}>
+              <Row icon="shield-crown-outline" color="#F5A524" title="Yönetim paneli" subtitle="Kayıtlar, işletmeler, bildirimler" onPress={() => go('/yonetim')} last />
+            </Card>
           )}
 
           {myShops.length > 0 && (

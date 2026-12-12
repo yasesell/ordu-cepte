@@ -1,0 +1,170 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import React, { useState } from 'react';
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import AdminGuard from '../../components/AdminGuard';
+import { Button, Chip, Field, Screen, SectionTitle } from '../../components/ui';
+import { ORDU_CENTER } from '../../data/items';
+import { getModule, MODULES } from '../../data/modules';
+import * as api from '../../lib/api';
+import { useApp, useItem } from '../../lib/store';
+import { errorText } from '../../lib/supabase';
+
+const BADGE_COLORS = [
+  { label: 'Kırmızı', value: '#E5484D' },
+  { label: 'Yeşil', value: '#1E8E5E' },
+  { label: 'Turuncu', value: '#F5A524' },
+  { label: 'Pembe', value: '#F27A8A' },
+  { label: 'Mor', value: '#E08CE8' },
+];
+
+export default function AdminRecordForm() {
+  return (
+    <AdminGuard title="Kayıt">
+      <Form />
+    </AdminGuard>
+  );
+}
+
+const num = (s: string) => {
+  const v = parseFloat(s.replace(',', '.'));
+  return Number.isFinite(v) ? v : null;
+};
+
+function Form() {
+  const params = useLocalSearchParams<{ id?: string; modul?: string }>();
+  const { colors, refreshListings } = useApp();
+  const insets = useSafeAreaInsets();
+  const existing = useItem(params.id);
+  const [moduleId, setModuleId] = useState(existing?.moduleId ?? params.modul ?? 'eczane');
+  const m = getModule(moduleId);
+  const cats = (m?.filters ?? []).filter((f) => f !== 'Tümü');
+
+  const [f, setF] = useState({
+    title: existing?.title ?? '',
+    subtitle: existing?.subtitle ?? '',
+    body: existing?.body ?? '',
+    category: existing?.category ?? '',
+    phone: existing?.phone ?? '',
+    address: existing?.address ?? '',
+    lat: existing?.lat != null ? String(existing.lat) : '',
+    lng: existing?.lng != null ? String(existing.lng) : '',
+    price: existing?.price ?? '',
+    date_text: existing?.ownerId ? '' : existing?.date ?? '',
+    badge: existing?.badge ?? '',
+    badge_color: existing?.badgeColor ?? '',
+  });
+  const set = (k: keyof typeof f) => (v: string) => setF((s) => ({ ...s, [k]: v }));
+  const [busy, setBusy] = useState(false);
+
+  const latOk = !f.lat || num(f.lat) !== null;
+  const lngOk = !f.lng || num(f.lng) !== null;
+  const valid = f.title.trim().length >= 3 && latOk && lngOk && (!f.lat === !f.lng);
+
+  const save = async () => {
+    setBusy(true);
+    try {
+      const t = (v: string) => v.trim() || null;
+      await api.adminSaveListing(
+        {
+          module_id: moduleId,
+          title: f.title.trim(),
+          subtitle: t(f.subtitle),
+          body: t(f.body),
+          category: t(f.category),
+          phone: t(f.phone.replace(/\s/g, '')),
+          address: t(f.address),
+          lat: f.lat ? num(f.lat) : null,
+          lng: f.lng ? num(f.lng) : null,
+          price: t(f.price),
+          date_text: t(f.date_text),
+          badge: t(f.badge),
+          badge_color: f.badge.trim() ? f.badge_color || '#E5484D' : null,
+        },
+        existing?.id,
+      );
+      await refreshListings();
+      router.back();
+    } catch (e) {
+      Alert.alert('Kaydedilemedi', errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Screen title={existing ? 'Kaydı düzenle' : `Yeni: ${m?.name ?? ''}`}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
+          {!existing && (
+            <>
+              <SectionTitle style={{ marginTop: 4 }}>Bölüm</SectionTitle>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                {MODULES.filter((x) => x.kind === 'list').map((x) => (
+                  <Chip key={x.id} label={x.name} active={x.id === moduleId} onPress={() => { setModuleId(x.id); set('category')(''); }} />
+                ))}
+              </ScrollView>
+            </>
+          )}
+
+          {cats.length > 0 && (
+            <>
+              <SectionTitle>Kategori (filtrede görünür)</SectionTitle>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {cats.map((c) => (
+                  <Chip key={c} label={c} active={f.category === c} onPress={() => set('category')(f.category === c ? '' : c)} />
+                ))}
+              </View>
+            </>
+          )}
+
+          <View style={{ height: 16 }} />
+          <Field label="Başlık *" value={f.title} onChangeText={set('title')} placeholder="Örn. Şifa Eczanesi" />
+          <Field label="Alt satır" value={f.subtitle} onChangeText={set('subtitle')} placeholder="Örn. Nöbetçi · 24 saat" />
+          <Field label="Açıklama" value={f.body} onChangeText={set('body')} multiline />
+          <Field label="Telefon (arama düğmesi çıkar)" value={f.phone} onChangeText={set('phone')} keyboardType="phone-pad" placeholder="0452 xxx xx xx" />
+          <Field label="Adres" value={f.address} onChangeText={set('address')} />
+          <Field label="Fiyat / ücret" value={f.price} onChangeText={set('price')} placeholder="Örn. 150 ₺ veya Ücretsiz" />
+          <Field label="Tarih / saat metni" value={f.date_text} onChangeText={set('date_text')} placeholder="Örn. 14 Aralık · 20:00" />
+
+          <SectionTitle>Haritada göster (isteğe bağlı)</SectionTitle>
+          <Text style={{ color: colors.textFaint, fontSize: 12.5, marginBottom: 10 }}>
+            Google Haritalar'da yere basılı tut, çıkan koordinatı (ör. 40.9849, 37.8784) kopyala. Ordu merkezi: {ORDU_CENTER.latitude}, {ORDU_CENTER.longitude}
+          </Text>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ flex: 1 }}>
+              <Field
+                label="Enlem"
+                value={f.lat}
+                onChangeText={(v) => {
+                  // Google Haritalar'dan "40.9849, 37.8784" yapıştırılırsa ikisini ayır
+                  const pair = v.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s+(-?\d+(?:\.\d+)?)\s*$/);
+                  if (pair) setF((s) => ({ ...s, lat: pair[1], lng: pair[2] }));
+                  else set('lat')(v);
+                }}
+                keyboardType="numbers-and-punctuation"
+                placeholder="40.98"
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Field label="Boylam" value={f.lng} onChangeText={set('lng')} keyboardType="numbers-and-punctuation" placeholder="37.87" />
+            </View>
+          </View>
+          {(!latOk || !lngOk || !f.lat !== !f.lng) && <Text style={{ color: colors.danger, marginBottom: 10 }}>Enlem ve boylamı ikisini birden, sayı olarak yaz.</Text>}
+
+          <SectionTitle>Etiket (isteğe bağlı)</SectionTitle>
+          <Field label="Etiket metni" value={f.badge} onChangeText={set('badge')} placeholder="Örn. Nöbetçi, ACİL, %50" />
+          {!!f.badge.trim() && (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
+              {BADGE_COLORS.map((c) => (
+                <Chip key={c.value} label={c.label} active={(f.badge_color || '#E5484D') === c.value} onPress={() => set('badge_color')(c.value)} />
+              ))}
+            </View>
+          )}
+
+          <Button label={existing ? 'Kaydet' : 'Ekle'} icon="check" disabled={!valid || busy} onPress={save} />
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </Screen>
+  );
+}
