@@ -1,0 +1,69 @@
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # Supabase'in herkese açık (publishable) anahtarı: uygulamanın içine zaten gömülür, gizli değildir.
+      EXPO_PUBLIC_SUPABASE_URL: https://qmvcpwjjvdkmkndyyitt.supabase.co
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_LAod-36H7v0dP6JX2f8wkw_7aa10wMh
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Bağımlılıkları kur
+        run: npm ci
+
+      - name: Kod kontrolü
+        run: npx tsc --noEmit
+
+      - name: Android projesini oluştur
+        run: npx expo prebuild --platform android --no-install --clean
+
+      - name: APK derle
+        working-directory: android
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon
+
+      - name: APK'yı adlandır
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/ordu-cepte-${{ github.run_number }}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ordu-cepte-apk
+          path: dist/*.apk
+
+      - name: Sürüm yayınla (telefondan indirilebilir)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Ordu Cepte (derleme ${{ github.run_number }})
+          body: |
+            Android test sürümü. Telefona indirip açın; "bilinmeyen kaynaklardan yükleme" izni istenebilir.
+          files: dist/*.apk
+          make_latest: true

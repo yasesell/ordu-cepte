@@ -1,0 +1,157 @@
+import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import { router, useLocalSearchParams } from 'expo-router';
+import React from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import MapView, { Marker } from 'react-native-maps';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Badge, Button, Card, Empty, IconButton, Screen } from '../../components/ui';
+import { getModule } from '../../data/modules';
+import { callPhone, openDirections, shareText } from '../../lib/actions';
+import * as api from '../../lib/api';
+import { useApp, useItem } from '../../lib/store';
+import { errorText } from '../../lib/supabase';
+import { darkMapStyle } from '../../lib/theme';
+
+export default function Detail() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { colors, isDark, favorites, toggleFavorite, removeMyItem, backend, requireLogin } = useApp();
+  const insets = useSafeAreaInsets();
+  const item = useItem(id);
+
+  if (!item) return <Screen title="Bulunamadı"><Empty icon="alert-circle-outline" title="Kayıt bulunamadı" text="Silinmiş olabilir." /></Screen>;
+
+  const m = getModule(item.moduleId);
+  const color = m?.color ?? colors.accent;
+  const fav = favorites.includes(item.id);
+
+  const Action = ({ icon, label, onPress }: { icon: React.ComponentProps<typeof Feather>['name']; label: string; onPress: () => void }) => (
+    <Pressable onPress={onPress} style={[styles.action, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <Feather name={icon} size={20} color={colors.text} />
+      <Text style={{ color: colors.text, fontSize: 12.5, marginTop: 6, fontWeight: '600' }}>{label}</Text>
+    </Pressable>
+  );
+
+  return (
+    <Screen
+      title={m?.name ?? ''}
+      right={<IconButton icon="share-2" onPress={() => shareText(`${item.title}\n${item.subtitle ?? ''}\n— Ordu Cepte`)} />}
+    >
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 40 }}>
+        <View style={[styles.hero, { backgroundColor: color + '1F', borderColor: color + '55' }]}>
+          <MaterialCommunityIcons name={m?.icon ?? 'information-outline'} size={44} color={color} />
+        </View>
+
+        <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginTop: 16 }}>
+          {item.badge && <Badge label={item.badge} color={item.badgeColor ?? color} />}
+          {item.category && <Badge label={item.category} color={colors.textDim} />}
+          {item.mine && <Badge label="Senin ilanın" />}
+        </View>
+        <Text style={[styles.title, { color: colors.text }]}>{item.title}</Text>
+        {item.subtitle && <Text style={{ color: colors.textDim, fontSize: 16, marginTop: 4 }}>{item.subtitle}</Text>}
+        {item.price && <Text style={{ color: colors.accent, fontSize: 22, fontWeight: '800', marginTop: 10 }}>{item.price}</Text>}
+
+        <View style={styles.actions}>
+          {item.phone && <Action icon="phone" label="Ara" onPress={() => callPhone(item.phone!)} />}
+          {item.lat && item.lng && <Action icon="navigation" label="Yol tarifi" onPress={() => openDirections(item.lat!, item.lng!, item.title)} />}
+          {m?.postable && !item.mine && (!backend || item.ownerId) && (
+            <Action
+              icon="message-circle"
+              label="Mesaj"
+              onPress={async () => {
+                if (!backend) return router.push('/mesajlar');
+                if (!requireLogin()) return;
+                try {
+                  const c = await api.startConversation(item.id);
+                  router.push(`/sohbet/${c.id}` as never);
+                } catch (e) {
+                  Alert.alert('Mesaj gönderilemedi', errorText(e));
+                }
+              }}
+            />
+          )}
+          <Action icon={fav ? 'heart' : 'heart'} label={fav ? 'Favoride' : 'Favori'} onPress={() => toggleFavorite(item.id)} />
+        </View>
+
+        {(item.body || item.date || item.address || item.meta) && (
+          <Card style={{ padding: 16, gap: 12 }}>
+            {item.body && <Text style={{ color: colors.text, fontSize: 15.5, lineHeight: 23 }}>{item.body}</Text>}
+            {item.date && <InfoLine icon="clock" text={item.date} />}
+            {item.address && <InfoLine icon="map-pin" text={item.address} />}
+            {item.phone && <InfoLine icon="phone" text={item.phone} />}
+            {item.meta?.map((x) => <InfoLine key={x.label} icon="info" text={`${x.label}: ${x.value}`} />)}
+          </Card>
+        )}
+
+        {item.lat && item.lng && (
+          <View style={[styles.map, { borderColor: colors.border }]}>
+            <MapView
+              style={StyleSheet.absoluteFill}
+              customMapStyle={isDark ? darkMapStyle : []}
+              userInterfaceStyle={isDark ? 'dark' : 'light'}
+              initialRegion={{ latitude: item.lat, longitude: item.lng, latitudeDelta: 0.01, longitudeDelta: 0.01 }}
+              scrollEnabled={false}
+              zoomEnabled={false}
+            >
+              <Marker coordinate={{ latitude: item.lat, longitude: item.lng }} pinColor={color} />
+            </MapView>
+          </View>
+        )}
+
+        {item.moduleId === 'kan' && !item.mine && (
+          <Button
+            style={{ marginTop: 18 }}
+            label="Bağışçı olabilirim"
+            icon="droplet"
+            variant="danger"
+            onPress={() =>
+              Alert.alert('Teşekkürler!', 'Çağrı sahibine bağışçı olabileceğin iletilecek. İstersen hemen arayabilirsin.', [
+                { text: 'Tamam' },
+                ...(item.phone ? [{ text: 'Ara', onPress: () => callPhone(item.phone!) }] : []),
+              ])
+            }
+          />
+        )}
+
+        {item.mine && (
+          <Button
+            style={{ marginTop: 18 }}
+            label="İlanı kaldır"
+            icon="trash-2"
+            variant="ghost"
+            onPress={() =>
+              Alert.alert('İlanı kaldır', 'Bu ilan kalıcı olarak silinecek.', [
+                { text: 'Vazgeç', style: 'cancel' },
+                {
+                  text: 'Sil',
+                  style: 'destructive',
+                  onPress: () =>
+                    removeMyItem(item.id)
+                      .then(() => router.back())
+                      .catch((e) => Alert.alert('Silinemedi', errorText(e))),
+                },
+              ])
+            }
+          />
+        )}
+      </ScrollView>
+    </Screen>
+  );
+}
+
+function InfoLine({ icon, text }: { icon: React.ComponentProps<typeof Feather>['name']; text: string }) {
+  const { colors } = useApp();
+  return (
+    <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
+      <Feather name={icon} size={17} color={colors.textDim} style={{ marginTop: 2 }} />
+      <Text style={{ color: colors.textDim, flex: 1, fontSize: 14.5 }}>{text}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  hero: { height: 150, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 24, fontWeight: '800', marginTop: 10 },
+  actions: { flexDirection: 'row', gap: 10, marginVertical: 18 },
+  action: { flex: 1, alignItems: 'center', paddingVertical: 14, borderRadius: 18, borderWidth: 1 },
+  map: { height: 180, borderRadius: 22, overflow: 'hidden', marginTop: 16, borderWidth: 1 },
+});

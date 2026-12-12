@@ -1,0 +1,69 @@
+import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import React from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { Item } from '../data/items';
+import { getModule } from '../data/modules';
+import { callPhone } from '../lib/actions';
+import { useApp } from '../lib/store';
+import { radius } from '../lib/theme';
+import { Badge } from './ui';
+
+export default function ItemCard({ item, showModule }: { item: Item; showModule?: boolean }) {
+  const { colors, favorites, toggleFavorite } = useApp();
+  const m = getModule(item.moduleId);
+  const color = m?.color ?? colors.accent;
+  const fav = favorites.includes(item.id);
+
+  return (
+    <Pressable
+      onPress={() => router.push(`/detay/${item.id}` as never)}
+      style={({ pressed }) => [
+        styles.card,
+        { backgroundColor: colors.surface, borderColor: colors.border },
+        pressed && { opacity: 0.85 },
+      ]}
+    >
+      <View style={[styles.icon, { backgroundColor: color + '22' }]}>
+        <MaterialCommunityIcons name={m?.icon ?? 'information-outline'} size={24} color={color} />
+      </View>
+      <View style={{ flex: 1 }}>
+        {showModule && m && <Text style={{ color, fontSize: 12, fontWeight: '700', marginBottom: 2 }}>{m.name}</Text>}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text numberOfLines={2} style={[styles.title, { color: colors.text }]}>
+            {item.title}
+          </Text>
+        </View>
+        {!!item.subtitle && (
+          <Text numberOfLines={1} style={{ color: colors.textDim, marginTop: 3, fontSize: 13.5 }}>
+            {item.subtitle}
+          </Text>
+        )}
+        <View style={styles.metaRow}>
+          {item.badge && <Badge label={item.badge} color={item.badgeColor ?? color} />}
+          {item.price && <Text style={{ color: colors.accent, fontWeight: '700' }}>{item.price}</Text>}
+          {item.date && <Text style={{ color: colors.textFaint, fontSize: 12.5 }}>{item.date}</Text>}
+          {item.mine && <Badge label="Senin ilanın" color={colors.accent} />}
+        </View>
+      </View>
+      <View style={{ gap: 8, alignItems: 'center' }}>
+        <Pressable hitSlop={8} onPress={() => toggleFavorite(item.id)}>
+          <MaterialCommunityIcons name={fav ? 'heart' : 'heart-outline'} size={22} color={fav ? '#F27A8A' : colors.textFaint} />
+        </Pressable>
+        {item.phone && (
+          <Pressable hitSlop={8} onPress={() => callPhone(item.phone!)} style={[styles.call, { backgroundColor: colors.success }]}>
+            <Feather name="phone" size={16} color="#fff" />
+          </Pressable>
+        )}
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { flexDirection: 'row', gap: 14, padding: 14, borderRadius: radius.lg, borderWidth: 1, marginBottom: 10, alignItems: 'flex-start' },
+  icon: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 16, fontWeight: '700', flexShrink: 1 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, flexWrap: 'wrap' },
+  call: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+});
