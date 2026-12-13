@@ -3,11 +3,11 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Text } from '../../components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AdminGuard from '../../components/AdminGuard';
-import { Button, Chip, Field, Screen, SectionTitle } from '../../components/ui';
+import { Button, Card, Chip, Field, Screen, SectionTitle } from '../../components/ui';
 import { ORDU_CENTER } from '../../data/items';
 import { getModule, MODULES } from '../../data/modules';
 import * as api from '../../lib/api';
@@ -82,11 +82,26 @@ function Form() {
   const lngOk = !f.lng || num(f.lng) !== null;
   const valid = f.title.trim().length >= 3 && latOk && lngOk && (!f.lat === !f.lng);
 
-  const save = async () => {
+  const [notify, setNotify] = useState(false);
+  const { user } = useApp();
+
+  const save = () => {
+    if (!notify) return doSave();
+    Alert.alert(
+      'Kaydet ve bildir',
+      `"${f.title.trim()}" kaydedilecek ve uygulamayı kullanan herkese bildirim olarak gidecek.`,
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        { text: 'Kaydet ve gönder', onPress: doSave },
+      ],
+    );
+  };
+
+  const doSave = async () => {
     setBusy(true);
     try {
       const t = (v: string) => v.trim() || null;
-      await api.adminSaveListing(
+      const saved = await api.adminSaveListing(
         {
           module_id: moduleId,
           title: f.title.trim(),
@@ -105,6 +120,24 @@ function Form() {
         },
         existing?.id,
       );
+      if (notify && user) {
+        // Bildirim zil ekranına düşer ve telefon bildirimi olarak gider; dokununca kayıt açılır
+        const summary = (f.subtitle.trim() || f.body.trim()).slice(0, 140);
+        try {
+          await api.sendNotification(
+            {
+              title: moduleId === 'haberler' ? `Son dakika: ${f.title.trim()}` : f.title.trim(),
+              body: summary,
+              icon: m?.icon ?? 'bullhorn-outline',
+              color: m?.color ?? '#5AB4F0',
+              link: `/detay/${saved.id}`,
+            },
+            user.id,
+          );
+        } catch (e) {
+          Alert.alert('Kaydedildi ama bildirim gönderilemedi', errorText(e));
+        }
+      }
       await refreshListings();
       router.back();
     } catch (e) {
@@ -208,7 +241,23 @@ function Form() {
             </View>
           )}
 
-          <Button label={existing ? 'Kaydet' : 'Ekle'} icon="check" disabled={!valid || busy || uploading} onPress={save} />
+          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, marginBottom: 14, borderColor: notify ? colors.accent : colors.border }}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: colors.text, fontWeight: '700', fontSize: 15.5 }}>
+                {moduleId === 'haberler' ? 'Son dakika olarak bildir' : 'Herkese bildir'}
+              </Text>
+              <Text style={{ color: colors.textDim, fontSize: 13, marginTop: 2 }}>
+                Kaydedince herkesin telefonuna bildirim gider. Yalnızca önemli haberler için aç.
+              </Text>
+            </View>
+            <Switch value={notify} onValueChange={setNotify} trackColor={{ true: colors.accent, false: colors.border }} thumbColor="#fff" />
+          </Card>
+          <Button
+            label={notify ? (existing ? 'Kaydet ve bildir' : 'Ekle ve bildir') : existing ? 'Kaydet' : 'Ekle'}
+            icon={notify ? 'send' : 'check'}
+            disabled={!valid || busy || uploading}
+            onPress={save}
+          />
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>
