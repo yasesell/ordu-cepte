@@ -7,10 +7,12 @@ import React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Text } from '../components/Text';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { usePushNotifications } from '../lib/push';
 import { AppProvider, useApp } from '../lib/store';
 
 function Root() {
-  const { colors, isDark } = useApp();
+  const { colors, isDark, notificationsOn, ready, user, backend } = useApp();
+  usePushNotifications({ enabled: backend && notificationsOn, ready, userId: user?.id });
   return (
     <>
       <StatusBar style={isDark ? 'light' : 'dark'} />

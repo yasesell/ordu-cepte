@@ -55,6 +55,13 @@
           "cameraPermission": false,
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#DDA65E",
+          "defaultChannel": "default"
+        }
       ]
     ],
     "scheme": "orducepte",
