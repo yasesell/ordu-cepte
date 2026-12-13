@@ -1,3 +1,4 @@
+import AdBanner from '../../components/AdBanner';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
@@ -164,6 +165,7 @@ export default function Home() {
         {/* Görselli bölümler */}
         <Rail moduleId="haberler" title="Haberler" />
         <Rail moduleId="etkinlik" title="Kültür ve sanat" />
+        <AdBanner slot="home" inset={16} />
 
         {/* Harita */}
         <View style={{ paddingHorizontal: 16 }}>

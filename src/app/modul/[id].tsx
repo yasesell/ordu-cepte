@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import AdBanner from '../../components/AdBanner';
 import ItemCard from '../../components/ItemCard';
 import { Chip, Empty, IconButton, Screen } from '../../components/ui';
 import { getModule } from '../../data/modules';
@@ -65,7 +66,17 @@ export default function ModuleList() {
             <View style={{ height: 8 }} />
           </View>
         }
-        renderItem={({ item }) => <ItemCard item={item} />}
+        renderItem={({ item, index }) =>
+          index === 3 ? (
+            <>
+              <ItemCard item={item} />
+              <AdBanner slot="list" parentPadding={16} />
+            </>
+          ) : (
+            <ItemCard item={item} />
+          )
+        }
+        ListFooterComponent={data.length > 0 && data.length <= 3 ? <AdBanner slot="list" parentPadding={16} /> : undefined}
         ListEmptyComponent={<Empty icon={m.icon} title="Sonuç yok" text="Filtreleri değiştirmeyi dene." />}
       />
       {m.postable && (

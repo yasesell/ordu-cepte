@@ -3,6 +3,7 @@ import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import React from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import AdBanner from '../../components/AdBanner';
 import { Text } from '../../components/Text';
 import MapView, { Marker } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -117,6 +118,8 @@ export default function Detail() {
             }
           />
         )}
+
+        <AdBanner slot="detail" parentPadding={16} />
 
         {isAdmin && !item.mine && (
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 18 }}>

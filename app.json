@@ -63,6 +63,14 @@
           "color": "#DDA65E",
           "defaultChannel": "default"
         }
+      ],
+      [
+        "react-native-google-mobile-ads",
+        {
+          "androidAppId": "ca-app-pub-8120873568118403~4692652840",
+          "iosAppId": "ca-app-pub-3940256099942544~1458002511",
+          "delayAppMeasurementInit": true
+        }
       ]
     ],
     "scheme": "orducepte",
