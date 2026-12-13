@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "970350506185",
+    "project_id": "ordu-cepte-407ef",
+    "storage_bucket": "ordu-cepte-407ef.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:970350506185:android:e932f99ca28688a1ec1d18",
+        "android_client_info": {
+          "package_name": "com.orducepte.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAP-vIkhcxJN1stzZg1ABQSnSWIu_eNkz8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

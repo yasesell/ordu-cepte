@@ -43,3 +43,6 @@ yarn-error.*
 # Supabase anahtarları
 # .env yalnızca herkese açık anahtar içerir; gizli anahtar koyma
 .env
+
+# Firebase gizli anahtarı asla depoya girmesin
+*firebase-adminsdk*.json

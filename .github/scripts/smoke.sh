@@ -3,6 +3,7 @@
 set -u
 APK=$(ls dist/*.apk | head -1)
 adb install -r "$APK" || { echo "KURULUM BAŞARISIZ" > dist/launch-result.txt; exit 0; }
+adb shell pm grant com.orducepte.app android.permission.POST_NOTIFICATIONS || true
 adb logcat -c
 adb shell monkey -p com.orducepte.app -c android.intent.category.LAUNCHER 1
 sleep 40
