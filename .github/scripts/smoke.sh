@@ -10,6 +10,18 @@ sleep 40
 adb logcat -d > dist/launch-log.txt
 adb exec-out screencap -p > dist/launch-screen.png || true
 grep -E "FATAL EXCEPTION|AndroidRuntime|ReactNativeJS|ReactNative|Hermes|libc  |DEBUG   :|com.orducepte" dist/launch-log.txt > dist/launch-crash.txt || true
+# Emülatördeki eski Google Play hizmetleri ilk reklam isteğinde modül kurarken kendini yeniden başlatabilir;
+# Android bu sırada ona bağlı uygulamayı da kapatır. Bu bizim çökmemiz değil: bir kez yeniden açıp tekrar bakarız.
+relaunch_if_gms() {
+  if ! adb shell pidof com.orducepte.app >/dev/null 2>&1 && adb logcat -d | grep -q "orducepte.*dying proc com.google.android.gms"; then
+    echo "GMS_YENIDEN_BASLADI" >> dist/gms-restarts.txt
+    sleep 20
+    adb shell monkey -p com.orducepte.app -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+    sleep 25
+  fi
+}
+relaunch_if_gms
+adb logcat -d > dist/launch-log.txt
 if adb shell pidof com.orducepte.app >/dev/null 2>&1 && ! grep -q "FATAL EXCEPTION" dist/launch-log.txt; then
   echo "ACILDI" > dist/launch-result.txt
 else
@@ -39,9 +51,9 @@ PY
     if [ -s dist/tap.txt ]; then adb shell input tap $(cat dist/tap.txt); sleep 3; fi
   }
   # Reklam SDK'sının ve izin akışının başlaması için biraz bekle
-  sleep 15; shot 1-home
+  sleep 15; relaunch_if_gms; shot 1-home
   swipe_up; shot 2-home-scroll
-  swipe_up; shot 3-home-end
+  swipe_up; sleep 8; relaunch_if_gms; shot 3-home-end
   tap_label "Hizmetler"; shot 4-services
   tap_label "Profil"; shot 5-profile
   tap_label "Ana sayfa"; sleep 1
@@ -51,4 +63,6 @@ PY
   sleep 5
   adb logcat -d > dist/launch-after.txt
   if adb shell pidof com.orducepte.app >/dev/null 2>&1; then echo "SONDA_ACIK" >> dist/launch-result.txt; else echo "SONDA_KAPALI" >> dist/launch-result.txt; fi
+  [ -f dist/gms-restarts.txt ] && cat dist/gms-restarts.txt >> dist/launch-result.txt
+  grep -E "FATAL EXCEPTION|dying proc|Ads|ads|BannerAd|consent|UMP" dist/launch-after.txt | grep -i "orducepte\|Ads\|consent" | tail -60 > dist/launch-ads.txt || true
 fi
