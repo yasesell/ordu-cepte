@@ -41,6 +41,7 @@ export function errorText(e: unknown): string {
   if (/network|fetch/i.test(msg)) return 'İnternet bağlantını kontrol et.';
   if (/rate limit|too many/i.test(msg)) return 'Çok fazla deneme yaptın, biraz sonra tekrar dene.';
   if (/expired|invalid.*(otp|token)/i.test(msg)) return 'Kod hatalı veya süresi dolmuş.';
+  if (/provider is not enabled|unsupported provider/i.test(msg)) return 'Google ile giriş henüz açılmadı. Şimdilik e-posta ile giriş yap.';
   if (/row-level security/i.test(msg)) return 'Bu işlem için yetkin yok.';
   return msg;
 }

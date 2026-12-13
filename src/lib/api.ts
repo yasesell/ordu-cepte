@@ -333,6 +333,38 @@ export async function signOut() {
   await db().auth.signOut();
 }
 
+/** Google girişinden sonra uygulamaya dönülen adres (Supabase > Redirect URLs listesinde olmalı) */
+export const GOOGLE_REDIRECT = 'orducepte://giris-callback';
+
+/** Dönüş adresindeki oturum bilgisini (#access_token…) okuyup oturumu açar */
+export async function finishOAuthRedirect(url: string) {
+  const part = url.includes('#') ? url.split('#')[1] : url.split('?')[1] ?? '';
+  const q = new URLSearchParams(part);
+  const err = q.get('error_description') || q.get('error');
+  if (err) throw new Error(decodeURIComponent(err.replace(/\+/g, ' ')));
+  const access_token = q.get('access_token');
+  const refresh_token = q.get('refresh_token');
+  if (!access_token || !refresh_token) return null;
+  const { data, error } = await db().auth.setSession({ access_token, refresh_token });
+  if (error) throw error;
+  return data.session;
+}
+
+/** Google ile giriş: tarayıcıda Google hesabı seçilir, sonra uygulamaya dönülür */
+export async function signInWithGoogle() {
+  const WebBrowser = await import('expo-web-browser');
+  const { data, error } = await db().auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: GOOGLE_REDIRECT, skipBrowserRedirect: true, queryParams: { prompt: 'select_account' } },
+  });
+  if (error) throw error;
+  const res = await WebBrowser.openAuthSessionAsync(data.url, GOOGLE_REDIRECT);
+  if (res.type !== 'success') return null; // kullanıcı vazgeçti
+  const session = await finishOAuthRedirect(res.url);
+  if (!session) throw new Error('Google girişi tamamlanamadı. Biraz sonra tekrar dene.');
+  return session;
+}
+
 // ---------- Bildirimler ----------
 export type AppNotification = {
   id: string;

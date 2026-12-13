@@ -69,6 +69,13 @@ export default function Login() {
       }
     });
 
+  const google = () =>
+    run(async () => {
+      const session = await api.signInWithGoogle();
+      if (!session) return; // vazgeçildi
+      router.back();
+    });
+
   const saveName = () =>
     run(async () => {
       await updateAccountName(name.trim());
@@ -99,8 +106,32 @@ export default function Login() {
             <>
               <Text style={{ color: colors.text, fontSize: 28, fontWeight: '800' }}>Ordu Cepte'ye hoş geldin</Text>
               <Text style={{ color: colors.textDim, fontSize: 15.5, marginTop: 8, marginBottom: 28 }}>
-                E-posta adresini yaz, sana 6 haneli bir giriş kodu gönderelim. Şifre yok.
+                Google hesabınla tek dokunuşla gir ya da e-postana bir giriş kodu gönderelim. Şifre yok.
               </Text>
+              <Pressable
+                onPress={google}
+                disabled={busy}
+                style={({ pressed }) => ({
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 12,
+                  height: 54,
+                  borderRadius: 16,
+                  backgroundColor: '#FFFFFF',
+                  borderWidth: 1,
+                  borderColor: '#DADCE0',
+                  opacity: pressed || busy ? 0.7 : 1,
+                })}
+              >
+                <MaterialCommunityIcons name="google" size={22} color="#4285F4" />
+                <Text style={{ color: '#1F1F1F', fontSize: 16, fontWeight: '600' }}>Google ile devam et</Text>
+              </Pressable>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 24 }}>
+                <View style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />
+                <Text style={{ color: colors.textFaint, fontSize: 13.5 }}>veya e-posta ile</Text>
+                <View style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />
+              </View>
               <Field
                 label="E-posta"
                 value={email}
