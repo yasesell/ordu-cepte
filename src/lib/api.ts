@@ -300,6 +300,35 @@ export async function deleteMyAccount() {
   await db().auth.signOut();
 }
 
+/**
+ * E-postadaki giriş bağlantısıyla oturum açar (kod yerine bağlantı geldiğinde).
+ * Gmail'in yönlendirme adresine sarılmış bağlantıları da çözer.
+ */
+export function parseLoginLink(text: string): { token_hash: string; type: 'magiclink' | 'signup' | 'email' } | null {
+  let t = text.trim();
+  for (let i = 0; i < 3; i++) {
+    try {
+      const d = decodeURIComponent(t);
+      if (d === t) break;
+      t = d;
+    } catch {
+      break;
+    }
+  }
+  const token = t.match(/[?&]token=([^&#\s]+)/)?.[1];
+  if (!token || !/\/auth\/v1\/verify/.test(t)) return null;
+  const type = t.match(/[?&]type=([a-z_]+)/)?.[1];
+  return { token_hash: token, type: type === 'signup' ? 'signup' : type === 'magiclink' ? 'magiclink' : 'email' };
+}
+
+export async function verifyLoginLink(text: string) {
+  const p = parseLoginLink(text);
+  if (!p) throw new Error('Bu bir giriş bağlantısı değil. E-postadaki "Log In" bağlantısını basılı tutup kopyala.');
+  const { data, error } = await db().auth.verifyOtp({ token_hash: p.token_hash, type: p.type });
+  if (error) throw error;
+  return data.session;
+}
+
 export async function signOut() {
   await db().auth.signOut();
 }

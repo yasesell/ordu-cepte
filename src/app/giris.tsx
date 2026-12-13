@@ -1,7 +1,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../components/Text';
 import { Button, Field, Screen } from '../components/ui';
 import * as api from '../lib/api';
@@ -52,9 +52,12 @@ export default function Login() {
       setCooldown(60);
     });
 
-  const verify = () =>
+  const [link, setLink] = useState('');
+  const [showLink, setShowLink] = useState(false);
+
+  const verify = (viaLink = false) =>
     run(async () => {
-      const session = await api.verifyLoginCode(email.trim().toLowerCase(), code.trim());
+      const session = viaLink ? await api.verifyLoginLink(link) : await api.verifyLoginCode(email.trim().toLowerCase(), code.trim());
       if (!session) throw new Error('Giriş yapılamadı');
       // Yeni üyelerin profil adı e-postanın baş kısmıdır; gerçek adını soralım
       const p = await api.fetchProfile(session.user.id);
@@ -128,7 +131,7 @@ export default function Login() {
                 placeholder="••••••"
                 onSubmitEditing={() => code.length === 6 && verify()}
               />
-              <Button label="Giriş yap" icon="log-in" disabled={code.length !== 6 || busy} onPress={verify} />
+              <Button label="Giriş yap" icon="log-in" disabled={code.length !== 6 || busy} onPress={() => verify()} />
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 18 }}>
                 <Pressable onPress={() => { setStep('email'); setCode(''); }}>
                   <Text style={{ color: colors.textDim }}>E-postayı değiştir</Text>
@@ -138,6 +141,30 @@ export default function Login() {
                     {cooldown ? `Tekrar gönder (${cooldown})` : 'Tekrar gönder'}
                   </Text>
                 </Pressable>
+              </View>
+
+              {/* Kod yerine bağlantı gelirse */}
+              <View style={{ marginTop: 28, paddingTop: 18, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border }}>
+                {!showLink ? (
+                  <Pressable onPress={() => setShowLink(true)}>
+                    <Text style={{ color: colors.accent, fontWeight: '600' }}>E-postada kod yerine bağlantı mı var?</Text>
+                  </Pressable>
+                ) : (
+                  <>
+                    <Text style={{ color: colors.textDim, marginBottom: 12, lineHeight: 20 }}>
+                      E-postadaki bağlantıya dokunma. Basılı tut, "Bağlantıyı kopyala"yı seç ve buraya yapıştır.
+                    </Text>
+                    <Field
+                      label="Giriş bağlantısı"
+                      value={link}
+                      onChangeText={setLink}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      placeholder="https://…supabase.co/auth/v1/verify?…"
+                    />
+                    <Button label="Bağlantıyla giriş yap" icon="link" variant="ghost" disabled={!api.parseLoginLink(link) || busy} onPress={() => verify(true)} />
+                  </>
+                )}
               </View>
             </>
           )}
