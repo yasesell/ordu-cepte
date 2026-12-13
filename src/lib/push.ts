@@ -30,7 +30,7 @@ async function ensureChannel() {
     name: 'Duyurular ve siparişler',
     importance: Notifications.AndroidImportance.HIGH,
     vibrationPattern: [0, 200, 120, 200],
-    lightColor: '#DDA65E',
+    lightColor: '#12B8B0',
   });
 }
 

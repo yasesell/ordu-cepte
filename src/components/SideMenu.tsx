@@ -1,3 +1,4 @@
+import LogoMark from './LogoMark';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useEffect, useRef } from 'react';
@@ -52,9 +53,12 @@ export default function SideMenu({ visible, onClose }: { visible: boolean; onClo
         ]}
       >
         <View style={styles.top}>
-          <Text style={[styles.brand, { color: colors.text }]}>
-            Ordu Cepte<Text style={{ color: colors.accent }}>.</Text>
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <LogoMark size={30} onDark={isDark} />
+            <Text style={[styles.brand, { color: colors.text }]}>
+              Ordu <Text style={{ color: colors.accent }}>Cepte</Text>
+            </Text>
+          </View>
           <IconButton icon="x" onPress={onClose} />
         </View>
         <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 24 }} showsVerticalScrollIndicator={false}>

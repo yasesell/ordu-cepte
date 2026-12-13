@@ -16,7 +16,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0E1525",
+        "backgroundColor": "#10243A",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -40,6 +40,15 @@
     "plugins": [
       "expo-router",
       [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 220,
+          "resizeMode": "contain",
+          "backgroundColor": "#10243A"
+        }
+      ],
+      [
         "expo-build-properties",
         {
           "android": {
@@ -60,7 +69,8 @@
       [
         "expo-notifications",
         {
-          "color": "#DDA65E",
+          "icon": "./assets/notification-icon.png",
+          "color": "#12B8B0",
           "defaultChannel": "default"
         }
       ],
@@ -75,7 +85,7 @@
       "expo-iap"
     ],
     "scheme": "orducepte",
-    "backgroundColor": "#0E1525",
+    "backgroundColor": "#10243A",
     "experiments": {
       "typedRoutes": false
     }

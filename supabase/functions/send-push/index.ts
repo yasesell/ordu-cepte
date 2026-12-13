@@ -92,7 +92,7 @@ Deno.serve(async (req) => {
               token,
               notification: { title: payload.title, body: payload.body ?? '' },
               data: payload.link ? { link: String(payload.link) } : {},
-              android: { priority: 'HIGH', notification: { channel_id: 'default', sound: 'default', color: '#DDA65E' } },
+              android: { priority: 'HIGH', notification: { channel_id: 'default', sound: 'default', color: '#12B8B0' } },
             },
           }),
         });

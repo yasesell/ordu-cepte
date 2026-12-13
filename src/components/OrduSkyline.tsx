@@ -10,8 +10,8 @@ import { useApp } from '../lib/store';
 export default function OrduSkyline({ height = 150 }: { height?: number }) {
   const { isDark } = useApp();
   const c = isDark
-    ? { far: '#0F252B', mid: '#132E35', near: '#17363E', sea: '#0C2228', wave: '#1A3D45', cable: '#3A5A60', cabin: '#DDA65E' }
-    : { far: '#E2EBE7', mid: '#D3E2DC', near: '#C4D8D1', sea: '#D9E7EA', wave: '#BFD6DA', cable: '#8FA8A6', cabin: '#A8692A' };
+    ? { far: '#0F252B', mid: '#132E35', near: '#17363E', sea: '#0C2228', wave: '#1A3D45', cable: '#3A5A60', cabin: '#12B8B0' }
+    : { far: '#E2EBE7', mid: '#D3E2DC', near: '#C4D8D1', sea: '#D9E7EA', wave: '#BFD6DA', cable: '#8FA8A6', cabin: '#0C7F7A' };
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { top: undefined, height }]}>
       <Svg width="100%" height="100%" viewBox="0 0 400 150" preserveAspectRatio="xMidYMax slice">

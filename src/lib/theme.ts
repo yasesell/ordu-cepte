@@ -1,6 +1,6 @@
 /**
  * Ordu Cepte tasarım sistemi.
- * Renkler Ordu'dan: Karadeniz'in derin yeşil-mavisi (zemin), fındığın altın kahvesi (vurgu),
+ * Renkler logodan: gece lacivert (zemin), Karadeniz turkuazı (vurgu),
  * çay bahçeleri ve yayla yeşili (olumlu durumlar), sabah sisi (açık tema zemini).
  */
 export type Palette = {
@@ -24,40 +24,40 @@ export type Palette = {
 };
 
 export const dark: Palette = {
-  bg: '#0A1A1E', // gece Karadeniz
-  surface: '#112429',
-  surface2: '#18323A',
-  border: '#1F3B43',
-  text: '#ECF2EF',
-  textDim: '#94ABA9',
-  textFaint: '#5F7A7A',
-  accent: '#DDA65E', // fındık
-  onAccent: '#2A1A08',
-  accentSoft: '#2C2A1F',
+  bg: '#0B1827', // gece lacivert
+  surface: '#112236',
+  surface2: '#182D45',
+  border: '#213854',
+  text: '#EAF0F4',
+  textDim: '#98A9BA',
+  textFaint: '#63778C',
+  accent: '#12B8B0', // Karadeniz turkuazı
+  onAccent: '#06212A',
+  accentSoft: '#123340',
   sea: '#3E9FA8',
   danger: '#EF6461',
   success: '#45B585',
   warning: '#E9B44C',
-  overlay: 'rgba(3,10,12,0.62)',
+  overlay: 'rgba(3,8,14,0.62)',
   mapStyle: 'dark',
 };
 
 export const light: Palette = {
-  bg: '#F1F4F2', // sabah sisi
+  bg: '#EEF3F5', // sabah sisi
   surface: '#FFFFFF',
-  surface2: '#E7EDEA',
-  border: '#DCE4E0',
-  text: '#0D2227',
-  textDim: '#53686A',
-  textFaint: '#8A9C9C',
-  accent: '#A8692A', // kavrulmuş fındık
+  surface2: '#E4ECF0',
+  border: '#D8E2E8',
+  text: '#10243A',
+  textDim: '#506274',
+  textFaint: '#8899A8',
+  accent: '#0C7F7A', // koyu turkuaz
   onAccent: '#FFFFFF',
-  accentSoft: '#F4E7D6',
+  accentSoft: '#DCF0EE',
   sea: '#1F7C86',
   danger: '#D2423F',
   success: '#22895E',
   warning: '#B57B0E',
-  overlay: 'rgba(8,22,26,0.38)',
+  overlay: 'rgba(8,18,30,0.38)',
   mapStyle: 'light',
 };
 

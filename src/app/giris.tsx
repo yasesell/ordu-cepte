@@ -2,6 +2,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import LogoMark from '../components/LogoMark';
 import { Text } from '../components/Text';
 import { Button, Field, Screen } from '../components/ui';
 import * as api from '../lib/api';
@@ -11,7 +12,7 @@ import { errorText } from '../lib/supabase';
 type Step = 'email' | 'code' | 'name';
 
 export default function Login() {
-  const { colors, backend, user, account, updateAccountName } = useApp();
+  const { colors, isDark, backend, user, account, updateAccountName } = useApp();
   const [step, setStep] = useState<Step>('email');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -98,9 +99,15 @@ export default function Login() {
     <Screen title="">
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ padding: 24 }} keyboardShouldPersistTaps="handled">
-          <View style={{ width: 72, height: 72, borderRadius: 24, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center', marginBottom: 20 }}>
-            <MaterialCommunityIcons name={step === 'name' ? 'account-edit-outline' : 'email-fast-outline'} size={36} color={colors.accent} />
-          </View>
+          {step === 'email' ? (
+            <View style={{ marginBottom: 22 }}>
+              <LogoMark size={64} onDark={isDark} />
+            </View>
+          ) : (
+            <View style={{ width: 72, height: 72, borderRadius: 24, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center', marginBottom: 20 }}>
+              <MaterialCommunityIcons name={step === 'name' ? 'account-edit-outline' : 'email-fast-outline'} size={36} color={colors.accent} />
+            </View>
+          )}
 
           {step === 'email' && (
             <>
