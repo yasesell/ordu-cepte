@@ -32,7 +32,14 @@ type ListingRow = {
   created_at: string;
 };
 
-export type Profile = { id: string; name: string; account_type: 'Bireysel' | 'Kurumsal'; phone: string | null; is_admin?: boolean };
+export type Profile = {
+  id: string;
+  name: string;
+  account_type: 'Bireysel' | 'Kurumsal';
+  phone: string | null;
+  is_admin?: boolean;
+  corporate_until?: string | null;
+};
 
 export type DbOrder = {
   id: string;
@@ -153,9 +160,33 @@ export async function fetchProfile(userId: string): Promise<Profile | null> {
   return data as Profile | null;
 }
 
-export async function updateProfile(userId: string, patch: Partial<Pick<Profile, 'name' | 'account_type' | 'phone'>>) {
+export async function updateProfile(userId: string, patch: Partial<Pick<Profile, 'name' | 'phone'>>) {
   const { error } = await db().from('profiles').update(patch).eq('id', userId);
   if (error) throw error;
+}
+
+/** Bireysel ↔ Kurumsal geçişi. Kurumsal için geçerli üyelik (ya da işletme sahipliği) gerekir. */
+export async function setAccountType(type: 'Bireysel' | 'Kurumsal'): Promise<'Bireysel' | 'Kurumsal'> {
+  const { data, error } = await db().rpc('set_account_type', { p_type: type });
+  if (error) throw error;
+  return data as 'Bireysel' | 'Kurumsal';
+}
+
+/** Süresi dolan kurumsal üyeliği bireysele düşürür */
+export async function syncAccountType() {
+  await db().rpc('sync_account_type');
+}
+
+/** Google Play satın almasını sunucuda doğrular (kurumsal üyelik) */
+export async function verifyStorePurchase(productId: string, purchaseToken: string): Promise<{ ok: boolean; until?: string; retry?: boolean }> {
+  const { data, error } = await db().functions.invoke('verify-purchase', { body: { productId, purchaseToken } });
+  if (error) {
+    // 503: doğrulama henüz kurulmadı ya da Google'a ulaşılamadı → sonra tekrar denenir
+    const ctx = (error as { context?: Response }).context;
+    const body = ctx ? await ctx.json().catch(() => null) : null;
+    return { ok: false, retry: body?.retry ?? true };
+  }
+  return data as { ok: boolean; until?: string };
 }
 
 // ---------- İşletmeler ----------

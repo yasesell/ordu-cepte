@@ -125,3 +125,15 @@ Yetkiyi uygulama değil veritabanı denetler: yönetici olmayan biri bu işlemle
 - Şehre sor'u gerçek yapay zekâya bağlama (Supabase Edge Function üzerinden; anahtar uygulamaya konmaz)
 - Online ödeme: iyzico / PayTR
 - İlan şikâyet etme ve yönetici onayı
+
+## Abonelikler (Google Play)
+
+| Ürün kimliği | Ne sağlar | Fiyat (Play Console'da ayarlanır) |
+|---|---|---|
+| `reklamsiz_yillik` | Reklamsız kullanım (Google Play hesabına bağlı) | 200 TL / yıl |
+| `kurumsal_yillik` | Kurumsal hesap + reklamsız (Ordu Cepte hesabına bağlı, sunucuda doğrulanır) | 500 TL / yıl |
+
+- Veritabanı: `supabase/billing.sql` (hesap türü yalnızca `set_account_type()` ile değişir).
+- Doğrulama: `supabase/functions/verify-purchase`. `FCM_SERVICE_ACCOUNT` sırrındaki hizmet hesabı Play Console > Kullanıcılar ve izinler'e
+  "Finansal verileri görüntüleme" ve "Siparişleri ve abonelikleri yönetme" izinleriyle eklenmeli.
+- Satın almalar yalnızca Google Play'den (en az kapalı test kanalından) yüklenen uygulamada çalışır.

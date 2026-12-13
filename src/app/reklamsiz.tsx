@@ -3,7 +3,7 @@ import React, { useEffect } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '../components/Text';
 import { Button, Screen } from '../components/ui';
-import { buyAdFree, FALLBACK_PRICE, IAP_SUPPORTED, manageAdFree, restoreAdFree, startPremium, usePremium } from '../lib/premium';
+import { AD_FREE_PRODUCT, buyAdFree, FALLBACK_PRICE, IAP_SUPPORTED, manageSubscription, restorePurchases, startPremium, usePremium } from '../lib/premium';
 import { useApp } from '../lib/store';
 
 const PERKS = [
@@ -33,7 +33,7 @@ export default function AdFree() {
             <Text style={{ color: colors.textDim, fontSize: 15.5, marginTop: 8, lineHeight: 22 }}>
               Aboneliğin aktif. Desteğin için teşekkürler. Yenileme tarihini ve iptali Google Play’den yönetebilirsin.
             </Text>
-            <Button style={{ marginTop: 24 }} label="Aboneliği yönet" icon="settings" variant="ghost" onPress={manageAdFree} />
+            <Button style={{ marginTop: 24 }} label="Aboneliği yönet" icon="settings" variant="ghost" onPress={() => manageSubscription(AD_FREE_PRODUCT)} />
           </>
         ) : (
           <>
@@ -53,7 +53,7 @@ export default function AdFree() {
 
             <View style={{ marginTop: 26, padding: 18, borderRadius: 20, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
               <Text style={{ color: colors.textDim, fontSize: 13.5 }}>Yıllık abonelik</Text>
-              <Text style={{ color: colors.text, fontSize: 30, fontWeight: '800', marginTop: 2 }}>{p.price ?? FALLBACK_PRICE}</Text>
+              <Text style={{ color: colors.text, fontSize: 30, fontWeight: '800', marginTop: 2 }}>{p.adOffer?.price ?? FALLBACK_PRICE}</Text>
               <Text style={{ color: colors.textFaint, fontSize: 12.5, marginTop: 6, lineHeight: 18 }}>
                 Ödeme Google Play hesabından alınır. Abonelik her yıl kendiliğinden yenilenir; yenilenmeden önce Google Play’den istediğin an iptal edebilirsin.
               </Text>
@@ -66,7 +66,7 @@ export default function AdFree() {
               disabled={p.busy || !IAP_SUPPORTED}
               onPress={buyAdFree}
             />
-            <Pressable onPress={restoreAdFree} disabled={p.busy} style={{ alignSelf: 'center', marginTop: 16, padding: 6 }}>
+            <Pressable onPress={restorePurchases} disabled={p.busy} style={{ alignSelf: 'center', marginTop: 16, padding: 6 }}>
               <Text style={{ color: colors.accent, fontWeight: '600' }}>Satın alımı geri yükle</Text>
             </Pressable>
             {!IAP_SUPPORTED && (

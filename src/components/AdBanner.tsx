@@ -24,14 +24,15 @@ export default function AdBanner({
   parentPadding?: number;
   style?: StyleProp<ViewStyle>;
 }) {
-  const { colors } = useApp();
+  const { colors, account } = useApp();
   const { adFree } = usePremium();
   const ready = useAdsReady();
   const { width } = useWindowDimensions();
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  if (!ADS_ENABLED || adFree || !ready || failed) return null;
+  // Reklamsız aboneler ve kurumsal üyeler reklam görmez
+  if (!ADS_ENABLED || adFree || account.type === 'Kurumsal' || !ready || failed) return null;
 
   return (
     <View style={[{ marginHorizontal: inset, marginVertical: loaded ? 14 : 0 }, style]}>

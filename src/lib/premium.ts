@@ -2,29 +2,36 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import type { Purchase } from 'expo-iap';
+import * as api from './api';
 
 /**
- * Reklamsız kullanım: Google Play'de yıllık abonelik.
- * Ürün Play Console > Para kazanma > Abonelikler altında bu kimlikle oluşturulmalı
- * (yıllık temel plan, fiyat 50 TL). Fiyat uygulamada değil, Play Console'da belirlenir.
+ * Google Play yıllık abonelikleri. Ürünler Play Console > Para kazanma > Abonelikler altında
+ * bu kimliklerle oluşturulmalı (yıllık temel plan). Fiyatlar Play Console'da belirlenir:
+ *   reklamsiz_yillik → 200 TL / yıl  (reklamsız kullanım; Google Play hesabına bağlı)
+ *   kurumsal_yillik  → 500 TL / yıl  (kurumsal hesap; sunucuda doğrulanır, Ordu Cepte hesabına bağlı)
  */
 export const AD_FREE_PRODUCT = 'reklamsiz_yillik';
-export const FALLBACK_PRICE = '50 TL / yıl';
+export const CORPORATE_PRODUCT = 'kurumsal_yillik';
+export const FALLBACK_PRICE = '200 TL / yıl';
+export const CORPORATE_FALLBACK_PRICE = '500 TL / yıl';
 
 export const IAP_SUPPORTED = Platform.OS === 'android';
 
 const CACHE_KEY = 'oc.adFree';
 
+type Offer = { price: string; token: string };
+
 type State = {
   adFree: boolean;
-  price: string | null;
-  offerToken: string | null;
-  available: boolean; // ürün mağazadan alınabildi mi
+  adOffer: Offer | null;
+  corpOffer: Offer | null;
   busy: boolean;
   message: string;
+  /** kurumsal üyelik doğrulandı → profil yenilenmeli */
+  corporateVersion: number;
 };
 
-let state: State = { adFree: false, price: null, offerToken: null, available: false, busy: false, message: '' };
+let state: State = { adFree: false, adOffer: null, corpOffer: null, busy: false, message: '', corporateVersion: 0 };
 const subs = new Set<(s: State) => void>();
 const set = (p: Partial<State>) => {
   state = { ...state, ...p };
@@ -34,7 +41,7 @@ const set = (p: Partial<State>) => {
 let started = false;
 let iap: typeof import('expo-iap') | null = null;
 
-const isAdFreePurchase = (p: Purchase) => p.productId === AD_FREE_PRODUCT && p.purchaseState === 'purchased';
+const isActive = (id: string) => (p: Purchase) => p.productId === id && p.purchaseState === 'purchased';
 
 async function saveAdFree(on: boolean) {
   set({ adFree: on });
@@ -43,22 +50,53 @@ async function saveAdFree(on: boolean) {
   } catch {}
 }
 
+async function finish(p: Purchase) {
+  try {
+    // Onaylanmayan abonelikleri Google 3 gün içinde iade eder
+    await iap?.finishTransaction({ purchase: p, isConsumable: false });
+  } catch {}
+}
+
+/** Kurumsal satın almayı sunucuda doğrular; ancak doğrulanınca onaylar. */
+async function activateCorporate(p: Purchase, silent = false) {
+  const token = p.purchaseToken;
+  if (!token) return;
+  const r = await api.verifyStorePurchase(CORPORATE_PRODUCT, token).catch(() => ({ ok: false, retry: true }));
+  if (r.ok) {
+    await finish(p);
+    set({ busy: false, message: silent ? state.message : 'Kurumsal üyeliğin başladı. Hesabın artık kurumsal.', corporateVersion: state.corporateVersion + 1 });
+  } else if (!silent) {
+    set({
+      busy: false,
+      message: r.retry
+        ? 'Ödemen alındı, doğrulanıyor. Hesabın kısa süre içinde kurumsal olacak; uygulamayı yeniden açtığında tekrar denenir.'
+        : 'Satın alma doğrulanamadı. Sorun sürerse bize yaz.',
+    });
+  }
+}
+
 async function handlePurchase(p: Purchase) {
-  if (!iap || p.productId !== AD_FREE_PRODUCT) return;
+  if (p.productId !== AD_FREE_PRODUCT && p.productId !== CORPORATE_PRODUCT) return;
   if (p.purchaseState === 'pending') {
-    set({ busy: false, message: 'Ödemen onay bekliyor. Onaylanınca reklamlar kendiliğinden kalkar.' });
+    set({ busy: false, message: 'Ödemen onay bekliyor. Onaylanınca kendiliğinden etkinleşir.' });
     return;
   }
   if (p.purchaseState !== 'purchased') return;
-  try {
-    // Onaylanmayan abonelikler Google tarafından 3 gün içinde iade edilir
-    await iap.finishTransaction({ purchase: p, isConsumable: false });
-  } catch {}
+  if (p.productId === CORPORATE_PRODUCT) return activateCorporate(p);
+  await finish(p);
   await saveAdFree(true);
   set({ busy: false, message: 'Teşekkürler! Reklamlar kaldırıldı.' });
 }
 
-/** Uygulama açılışında bir kez: önbellekteki durumu yükler, mağazadan doğrular, fiyatı çeker. */
+const offerOf = (products: unknown[], id: string): Offer | null => {
+  const sub = (products as { id: string; subscriptionOffers?: { displayPrice: string; offerTokenAndroid?: string | null }[] }[]).find(
+    (x) => x.id === id,
+  );
+  const o = sub?.subscriptionOffers?.find((x) => x.offerTokenAndroid);
+  return o?.offerTokenAndroid ? { price: `${o.displayPrice} / yıl`, token: o.offerTokenAndroid } : null;
+};
+
+/** Uygulama açılışında bir kez: önbelleği yükler, mağazadan doğrular, fiyatları çeker. */
 export async function startPremium() {
   if (started) return;
   started = true;
@@ -75,27 +113,24 @@ export async function startPremium() {
       set({ busy: false, message: cancelled ? '' : 'Satın alma tamamlanamadı. Biraz sonra tekrar dene.' });
     });
 
-    // Aboneliği hâlâ aktif mi? (iptal edilip süresi dolanlar listede çıkmaz)
+    // Abonelikler hâlâ aktif mi? (iptal edilip süresi dolanlar listede çıkmaz)
     const owned = await iap.getAvailablePurchases();
-    const active = owned.find(isAdFreePurchase);
-    await saveAdFree(!!active);
-    if (active && !(active as { isAcknowledgedAndroid?: boolean | null }).isAcknowledgedAndroid) void handlePurchase(active);
+    const ad = owned.find(isActive(AD_FREE_PRODUCT));
+    await saveAdFree(!!ad);
+    if (ad && !(ad as { isAcknowledgedAndroid?: boolean | null }).isAcknowledgedAndroid) void finish(ad);
+    // Kurumsal abonelik varsa sunucuda yeniden doğrula (yenilenen yılın bitiş tarihi de böyle güncellenir)
+    const corp = owned.find(isActive(CORPORATE_PRODUCT));
+    if (corp) void activateCorporate(corp, true);
 
-    const products = (await iap.fetchProducts({ skus: [AD_FREE_PRODUCT], type: 'subs' })) ?? [];
-    const sub = products.find((x) => x.id === AD_FREE_PRODUCT) as
-      | { subscriptionOffers?: { displayPrice: string; offerTokenAndroid?: string | null }[]; displayPrice?: string }
-      | undefined;
-    const offer = sub?.subscriptionOffers?.find((o) => o.offerTokenAndroid);
-    if (sub && offer?.offerTokenAndroid) {
-      set({ available: true, price: `${offer.displayPrice} / yıl`, offerToken: offer.offerTokenAndroid });
-    }
+    const products = (await iap.fetchProducts({ skus: [AD_FREE_PRODUCT, CORPORATE_PRODUCT], type: 'subs' })) ?? [];
+    set({ adOffer: offerOf(products, AD_FREE_PRODUCT), corpOffer: offerOf(products, CORPORATE_PRODUCT) });
   } catch {
     // Google Play yoksa ya da uygulama Play'den yüklenmediyse satın alma kapalı kalır
   }
 }
 
-export async function buyAdFree() {
-  if (!iap || !state.available || !state.offerToken) {
+async function buy(id: string, offer: Offer | null) {
+  if (!iap || !offer) {
     set({ message: 'Satın alma şu an kullanılamıyor. Uygulama Google Play’den yüklendiğinde açılır.' });
     return;
   }
@@ -103,7 +138,7 @@ export async function buyAdFree() {
   try {
     await iap.requestPurchase({
       type: 'subs',
-      request: { google: { skus: [AD_FREE_PRODUCT], subscriptionOffers: [{ sku: AD_FREE_PRODUCT, offerToken: state.offerToken }] } },
+      request: { google: { skus: [id], subscriptionOffers: [{ sku: id, offerToken: offer.token }] } },
     });
     // Sonuç purchaseUpdatedListener / purchaseErrorListener ile gelir
   } catch {
@@ -111,7 +146,10 @@ export async function buyAdFree() {
   }
 }
 
-export async function restoreAdFree() {
+export const buyAdFree = () => buy(AD_FREE_PRODUCT, state.adOffer);
+export const buyCorporate = () => buy(CORPORATE_PRODUCT, state.corpOffer);
+
+export async function restorePurchases() {
   if (!iap) {
     set({ message: 'Geri yükleme şu an kullanılamıyor.' });
     return;
@@ -119,18 +157,24 @@ export async function restoreAdFree() {
   set({ busy: true, message: '' });
   try {
     const owned = await iap.getAvailablePurchases();
-    const active = owned.find(isAdFreePurchase);
-    await saveAdFree(!!active);
-    set({ busy: false, message: active ? 'Aboneliğin bulundu, reklamlar kaldırıldı.' : 'Bu Google hesabında aktif bir reklamsız abonelik bulunamadı.' });
+    const ad = owned.find(isActive(AD_FREE_PRODUCT));
+    const corp = owned.find(isActive(CORPORATE_PRODUCT));
+    await saveAdFree(!!ad);
+    if (corp) await activateCorporate(corp);
+    else set({ busy: false, message: ad ? 'Aboneliğin bulundu, reklamlar kaldırıldı.' : 'Bu Google hesabında aktif bir abonelik bulunamadı.' });
   } catch {
     set({ busy: false, message: 'Geri yükleme yapılamadı. İnternet bağlantını kontrol et.' });
   }
 }
 
-export async function manageAdFree() {
+export async function manageSubscription(id: string) {
   try {
-    await iap?.deepLinkToSubscriptions({ skuAndroid: AD_FREE_PRODUCT });
+    await iap?.deepLinkToSubscriptions({ skuAndroid: id });
   } catch {}
+}
+
+export function clearPremiumMessage() {
+  set({ message: '' });
 }
 
 export function usePremium() {

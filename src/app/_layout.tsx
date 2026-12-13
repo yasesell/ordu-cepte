@@ -7,7 +7,7 @@ import React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Text } from '../components/Text';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { startPremium } from '../lib/premium';
+import { startPremium, usePremium } from '../lib/premium';
 import { usePushNotifications } from '../lib/push';
 import { AppProvider, useApp } from '../lib/store';
 
@@ -17,6 +17,12 @@ function Root() {
   React.useEffect(() => {
     void startPremium();
   }, []);
+  // Kurumsal üyelik doğrulanınca profili yenile
+  const { corporateVersion } = usePremium();
+  const { refreshProfile } = useApp();
+  React.useEffect(() => {
+    if (corporateVersion) void refreshProfile();
+  }, [corporateVersion]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
       <StatusBar style={isDark ? 'light' : 'dark'} />

@@ -85,6 +85,9 @@ type Ctx = {
   account: Account;
   accounts: Account[];
   switchAccount: (a: Account) => void;
+  /** Kurumsal üyeliğin bitiş tarihi (ISO) */
+  corporateUntil: string | null;
+  refreshProfile: () => Promise<void>;
   updateAccountName: (name: string) => Promise<void>;
   /** Giriş gerektiren işlemlerden önce çağrılır; giriş yoksa giriş ekranını açar */
   requireLogin: () => boolean;
@@ -229,7 +232,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setRemoteOrders([]);
       return;
     }
-    api.fetchProfile(userId).then(setProfile).catch(() => {});
+    api
+      .syncAccountType()
+      .catch(() => {})
+      .then(() => api.fetchProfile(userId))
+      .then(setProfile)
+      .catch(() => {});
     api.fetchFavorites().then(setRemoteFavs).catch(() => {});
     refreshOrders();
     const unsub = api.subscribeOrders(refreshOrders);
@@ -297,8 +305,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (!user) return void router.push('/giris');
         // Backend'de "hesap değiştir" bireysel/kurumsal profili arasında geçiş yapar
         const next = account.type === 'Bireysel' ? 'Kurumsal' : 'Bireysel';
-        setProfile((p) => (p ? { ...p, account_type: next } : p));
-        api.updateProfile(user.id, { account_type: next }).catch(() => {});
+        api
+          .setAccountType(next)
+          .then((t) => setProfile((p) => (p ? { ...p, account_type: t } : p)))
+          .catch(() => {
+            // Kurumsal üyeliği yoksa üyelik sayfasına yönlendir
+            if (next === 'Kurumsal') router.push('/kurumsal' as never);
+          });
       },
       updateAccountName: async (name) => {
         if (!backend) {
@@ -432,6 +445,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       markNotificationsSeen: () => patch({ seenNotificationsAt: Date.now() }),
       refreshNotifications,
       isAdmin: backend && !!user && !!profile?.is_admin,
+      corporateUntil: profile?.corporate_until ?? null,
+      refreshProfile: async () => {
+        if (!user) return;
+        const p = await api.fetchProfile(user.id);
+        setProfile(p);
+      },
     };
   }, [local, ready, isDark, session, profile, remoteListings, listingsLoading, remoteFavs, remoteOrders, remoteShops, remoteNotifs, cart, cartShop, addToCart, patch, refreshListings, refreshOrders, refreshNotifications]);
 

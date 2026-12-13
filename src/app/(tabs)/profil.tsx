@@ -84,7 +84,8 @@ export default function Profile() {
           <Row icon="plus-circle-outline" color={colors.accent} title="Yeni ilan ver" onPress={() => router.push('/ilan-ekle')} />
           {isAdmin && <Row icon="shield-crown-outline" color="#F5A524" title="Yönetim paneli" onPress={() => router.push('/yonetim')} />}
           {myShops.length > 0 && <Row icon="store-cog-outline" color={colors.accent} title="İşletme paneli" onPress={() => router.push('/isletme')} />}
-          <Row icon="advertisements-off" color="#12B8B0" title="Reklamsız kullan" subtitle="Yıllık 50 TL" onPress={() => router.push('/reklamsiz')} />
+          <Row icon="advertisements-off" color="#12B8B0" title="Reklamsız kullan" subtitle="Yıllık 200 TL" onPress={() => router.push('/reklamsiz')} />
+          <Row icon="domain" color="#5B8DEF" title="Kurumsal üyelik" subtitle="Yıllık 500 TL" onPress={() => router.push('/kurumsal' as never)} />
           <Row icon="cog-outline" color={colors.textDim} title="Ayarlar" onPress={() => router.push('/ayarlar')} last />
         </Card>
       </ScrollView>
