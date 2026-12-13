@@ -1,7 +1,9 @@
+import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { StyleProp, useWindowDimensions, View, ViewStyle } from 'react-native';
+import { Pressable, StyleProp, useWindowDimensions, View, ViewStyle } from 'react-native';
 import { BannerAd, BannerAdSize } from 'react-native-google-mobile-ads';
 import { ADS_ENABLED, adUnit, type AdSlot, useAdsReady } from '../lib/ads';
+import { usePremium } from '../lib/premium';
 import { useApp } from '../lib/store';
 import { Text } from './Text';
 
@@ -23,16 +25,24 @@ export default function AdBanner({
   style?: StyleProp<ViewStyle>;
 }) {
   const { colors } = useApp();
+  const { adFree } = usePremium();
   const ready = useAdsReady();
   const { width } = useWindowDimensions();
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  if (!ADS_ENABLED || !ready || failed) return null;
+  if (!ADS_ENABLED || adFree || !ready || failed) return null;
 
   return (
     <View style={[{ marginHorizontal: inset, marginVertical: loaded ? 14 : 0 }, style]}>
-      {loaded && <Text style={{ color: colors.textFaint, fontSize: 11, marginBottom: 6 }}>Reklam</Text>}
+      {loaded ? (
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+          <Text style={{ color: colors.textFaint, fontSize: 11 }}>Reklam</Text>
+          <Pressable onPress={() => router.push('/reklamsiz')} hitSlop={8}>
+            <Text style={{ color: colors.accent, fontSize: 12, fontWeight: '600' }}>Reklamları kaldır</Text>
+          </Pressable>
+        </View>
+      ) : null}
       <View style={{ borderRadius: 14, overflow: 'hidden', alignItems: 'center' }}>
         <BannerAd
           unitId={adUnit(slot)}
