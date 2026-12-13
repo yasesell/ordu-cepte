@@ -38,7 +38,8 @@ for m in re.finditer(r'<node [^>]*>', xml):
 PY
     if [ -s dist/tap.txt ]; then adb shell input tap $(cat dist/tap.txt); sleep 3; fi
   }
-  sleep 5; shot 1-home
+  # Reklam SDK'sının ve izin akışının başlaması için biraz bekle
+  sleep 15; shot 1-home
   swipe_up; shot 2-home-scroll
   swipe_up; shot 3-home-end
   tap_label "Hizmetler"; shot 4-services
@@ -46,4 +47,8 @@ PY
   tap_label "Ana sayfa"; sleep 1
   tap_label "Keşfet"; shot 6-explore
   rm -f dist/ui.xml dist/tap.txt
+  # Ekran görüntüleri sırasındaki kayıt (çökme olursa burada görünür)
+  sleep 5
+  adb logcat -d > dist/launch-after.txt
+  if adb shell pidof com.orducepte.app >/dev/null 2>&1; then echo "SONDA_ACIK" >> dist/launch-result.txt; else echo "SONDA_KAPALI" >> dist/launch-result.txt; fi
 fi
