@@ -355,3 +355,74 @@ end $$;
 drop trigger if exists listing_business_rules on public.listings;
 create trigger listing_business_rules before insert or update on public.listings
   for each row execute function private.listing_business_rules();
+
+-- ---------- Yorum ve puan ----------
+-- Bir kişi bir işletmeye ya da kayda bir kez puan verir (sonra düzenleyebilir).
+alter table public.listings add column if not exists rating_avg numeric(2,1);
+alter table public.listings add column if not exists rating_count int not null default 0;
+alter table public.shops add column if not exists rating_count int not null default 0;
+
+create or replace function public.is_reviewable(m text) returns boolean language sql immutable set search_path = '' as $$
+  select m in ('firmalar', 'usta', 'otel', 'veteriner', 'gezi', 'taksi', 'hastane', 'otopark')
+$$;
+
+create table if not exists public.reviews (
+  id uuid primary key default gen_random_uuid(),
+  listing_id uuid references public.listings(id) on delete cascade,
+  shop_id text references public.shops(id) on delete cascade,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  rating int not null check (rating between 1 and 5),
+  body text check (char_length(body) <= 1000),
+  target text generated always as (coalesce('l:' || listing_id::text, 's:' || shop_id)) stored,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check ((listing_id is null) <> (shop_id is null))
+);
+create unique index if not exists reviews_one_per_user on public.reviews (user_id, target);
+create index if not exists reviews_target_idx on public.reviews (target, created_at desc);
+alter table public.reviews enable row level security;
+
+drop policy if exists "reviews read" on public.reviews;
+create policy "reviews read" on public.reviews for select using (true);
+drop policy if exists "reviews insert own" on public.reviews;
+create policy "reviews insert own" on public.reviews for insert to authenticated with check (
+  user_id = auth.uid()
+  and (
+    (listing_id is not null and exists (
+      select 1 from public.listings l
+      where l.id = listing_id and public.is_reviewable(l.module_id) and l.owner_id is distinct from auth.uid()))
+    or (shop_id is not null and exists (
+      select 1 from public.shops s where s.id = shop_id and s.owner_id is distinct from auth.uid()))
+  ));
+drop policy if exists "reviews update own" on public.reviews;
+create policy "reviews update own" on public.reviews for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists "reviews delete own or admin" on public.reviews;
+create policy "reviews delete own or admin" on public.reviews for delete to authenticated using (user_id = auth.uid() or public.is_admin());
+grant select on public.reviews to anon, authenticated;
+grant insert, delete on public.reviews to authenticated;
+grant update (rating, body, updated_at) on public.reviews to authenticated;
+
+create or replace function private.refresh_rating()
+returns trigger language plpgsql security definer set search_path = public, private as $$
+declare v_listing uuid := coalesce(new.listing_id, old.listing_id); v_shop text := coalesce(new.shop_id, old.shop_id);
+begin
+  if v_listing is not null then
+    update listings set
+      rating_avg = (select round(avg(rating)::numeric, 1) from reviews where listing_id = v_listing),
+      rating_count = (select count(*) from reviews where listing_id = v_listing)
+    where id = v_listing;
+  end if;
+  if v_shop is not null then
+    update shops set
+      rating = coalesce((select round(avg(rating)::numeric, 1) from reviews where shop_id = v_shop), 0),
+      rating_count = (select count(*) from reviews where shop_id = v_shop)
+    where id = v_shop;
+  end if;
+  return null;
+end $$;
+drop trigger if exists reviews_refresh_rating on public.reviews;
+create trigger reviews_refresh_rating after insert or update or delete on public.reviews
+  for each row execute function private.refresh_rating();
+
+-- Örnek verideki uydurma puanları sıfırla: puan artık yalnızca gerçek yorumlardan gelir
+update public.shops set rating = 0 where rating_count = 0;

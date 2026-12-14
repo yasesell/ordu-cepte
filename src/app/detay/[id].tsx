@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import React from 'react';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import AdBanner from '../../components/AdBanner';
+import Reviews from '../../components/Reviews';
 import { Text } from '../../components/Text';
 import MapView, { Marker } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,6 +15,8 @@ import * as api from '../../lib/api';
 import { useApp, useItem } from '../../lib/store';
 import { errorText } from '../../lib/supabase';
 import { darkMapStyle } from '../../lib/theme';
+
+const REVIEWABLE = ['firmalar', 'usta', 'otel', 'veteriner', 'gezi', 'taksi', 'hastane', 'otopark'];
 
 export default function Detail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -149,6 +152,8 @@ export default function Detail() {
             }
           />
         )}
+
+        {REVIEWABLE.includes(item.moduleId) && <Reviews target={{ listingId: item.id }} ownerId={item.ownerId} />}
 
         <AdBanner slot="detail" parentPadding={16} />
 

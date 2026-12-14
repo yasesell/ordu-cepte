@@ -36,6 +36,9 @@ export type Item = {
   neighborhoods?: string[];
   /** Kurumsal üyenin kaydı: rozetli ve listenin üstünde */
   featured?: boolean;
+  /** Kullanıcı puanlarının ortalaması ve sayısı */
+  rating?: number;
+  ratingCount?: number;
   createdAt?: number;
 };
 
@@ -208,6 +211,8 @@ export type Shop = {
   name: string;
   cuisine: string;
   rating: number;
+  /** Gerçek yorum sayısı; 0 ise puan gösterilmez */
+  ratingCount?: number;
   eta: string;
   minOrder: number;
   menu: MenuItem[];

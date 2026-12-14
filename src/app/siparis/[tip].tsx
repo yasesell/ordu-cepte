@@ -48,7 +48,7 @@ export default function ShopList() {
               <Text style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>{item.name}</Text>
               <Text style={{ color: colors.textDim, marginTop: 2 }}>{item.cuisine}</Text>
               <View style={{ flexDirection: 'row', gap: 14, marginTop: 8 }}>
-                <Text style={{ color: '#F2C94C', fontWeight: '700' }}>★ {item.rating}</Text>
+                <Text style={{ color: '#F2C94C', fontWeight: '700' }}>{item.ratingCount ? `★ ${item.rating.toFixed(1)}` : 'Yeni'}</Text>
                 <Text style={{ color: colors.textDim }}>{item.eta}</Text>
                 <Text style={{ color: colors.textDim }}>Min. {item.minOrder} ₺</Text>
               </View>

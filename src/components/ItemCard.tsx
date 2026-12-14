@@ -48,6 +48,7 @@ export default function ItemCard({ item, showModule }: { item: Item; showModule?
         <View style={styles.metaRow}>
           {item.badge && <Badge label={item.badge} color={item.badgeColor ?? color} />}
           {item.price && <Text style={{ color: colors.accent, fontWeight: '700' }}>{item.price}</Text>}
+          {!!item.ratingCount && <Text style={{ color: '#F2C94C', fontWeight: '700', fontSize: 13 }}>★ {item.rating?.toFixed(1)} ({item.ratingCount})</Text>}
           {item.date && <Text style={{ color: colors.textFaint, fontSize: 12.5 }}>{item.date}</Text>}
           {item.mine && <Badge label="Senin ilanın" color={colors.accent} />}
         </View>

@@ -2,6 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React from 'react';
 import { Pressable, SectionList, StyleSheet, View } from 'react-native';
+import Reviews from '../../../components/Reviews';
 import { Text } from '../../../components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Empty, Screen } from '../../../components/ui';
@@ -30,9 +31,10 @@ export default function ShopMenu() {
         keyExtractor={(x) => x.id}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 120 }}
         stickySectionHeadersEnabled={false}
+        ListFooterComponent={<Reviews target={{ shopId: shop.id }} ownerId={(shop as { ownerId?: string }).ownerId} />}
         ListHeaderComponent={
           <View style={{ flexDirection: 'row', gap: 16, marginBottom: 4 }}>
-            <Text style={{ color: '#F2C94C', fontWeight: '700' }}>★ {shop.rating}</Text>
+            <Text style={{ color: '#F2C94C', fontWeight: '700' }}>{shop.ratingCount ? `★ ${shop.rating.toFixed(1)} (${shop.ratingCount})` : 'Yeni'}</Text>
             <Text style={{ color: colors.textDim }}>{shop.eta}</Text>
             <Text style={{ color: colors.textDim }}>Min. sepet {tl(shop.minOrder)}</Text>
           </View>

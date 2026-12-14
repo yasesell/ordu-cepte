@@ -39,6 +39,8 @@ type ListingRow = {
   district?: string | null;
   neighborhoods?: string[] | null;
   featured_until?: string | null;
+  rating_avg?: number | null;
+  rating_count?: number | null;
 };
 
 export type Profile = {
@@ -122,6 +124,8 @@ export const rowToItem = (r: ListingRow, userId?: string): Item => ({
   badge: r.badge ?? (isFeatured(r) ? 'Kurumsal' : undefined),
   badgeColor: r.badge_color ?? (isFeatured(r) ? '#12B8B0' : undefined),
   featured: isFeatured(r),
+  rating: r.rating_count ? Number(r.rating_avg) : undefined,
+  ratingCount: r.rating_count ?? undefined,
   meta: r.meta ?? undefined,
   mine: !!userId && r.owner_id === userId,
   ownerId: r.owner_id ?? undefined,
@@ -233,6 +237,7 @@ type ShopRow = {
   name: string;
   cuisine: string | null;
   rating: number;
+  rating_count?: number;
   eta: string | null;
   min_order: number;
   owner_id: string | null;
@@ -248,6 +253,7 @@ export async function fetchShops(): Promise<(Shop & { ownerId?: string })[]> {
     name: s.name,
     cuisine: s.cuisine ?? '',
     rating: Number(s.rating),
+    ratingCount: s.rating_count,
     eta: s.eta ?? '',
     minOrder: s.min_order,
     ownerId: s.owner_id ?? undefined,
@@ -748,4 +754,45 @@ export async function updateMyListing(id: string, it: Partial<Omit<Item, 'id' | 
   if (error) throw error;
   const { data: u } = await db().auth.getUser();
   return rowToItem(data as ListingRow, u.user?.id);
+}
+
+// ---------- Yorum ve puan ----------
+export type Review = { id: string; user_id: string; name: string; rating: number; body: string | null; created_at: string };
+export type ReviewTarget = { listingId: string } | { shopId: string };
+
+const targetKey = (t: ReviewTarget) => ('listingId' in t ? `l:${t.listingId}` : `s:${t.shopId}`);
+
+export async function fetchReviews(t: ReviewTarget): Promise<Review[]> {
+  const { data, error } = await db()
+    .from('reviews')
+    .select('id, user_id, rating, body, created_at, profiles(name)')
+    .eq('target', targetKey(t))
+    .order('created_at', { ascending: false })
+    .limit(50);
+  if (error) throw error;
+  return (data as unknown as (Omit<Review, 'name'> & { profiles: { name: string } | null })[]).map((r) => ({
+    id: r.id,
+    user_id: r.user_id,
+    rating: r.rating,
+    body: r.body,
+    created_at: r.created_at,
+    name: r.profiles?.name ?? 'Ordu Cepte kullanıcısı',
+  }));
+}
+
+export async function saveReview(userId: string, t: ReviewTarget, rating: number, body: string, existingId?: string) {
+  if (existingId) {
+    const { error } = await db().from('reviews').update({ rating, body: body || null, updated_at: new Date().toISOString() }).eq('id', existingId);
+    if (error) throw error;
+    return;
+  }
+  const { error } = await db()
+    .from('reviews')
+    .insert({ user_id: userId, rating, body: body || null, ...('listingId' in t ? { listing_id: t.listingId } : { shop_id: t.shopId }) });
+  if (error) throw error;
+}
+
+export async function deleteReview(id: string) {
+  const { error } = await db().from('reviews').delete().eq('id', id);
+  if (error) throw error;
 }
