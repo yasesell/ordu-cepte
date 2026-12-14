@@ -51,7 +51,7 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'POST bekleniyor' }, 405);
   const secret = req.headers.get('x-hook-secret') ?? '';
 
-  let payload: { title?: string; body?: string; link?: string | null; user_ids?: string[] | null };
+  let payload: { title?: string; body?: string; link?: string | null; user_ids?: string[] | null; filter?: Record<string, unknown> | null };
   try {
     payload = await req.json();
   } catch {
@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
   if (!payload.title) return json({ error: 'Başlık yok' }, 400);
 
   // Gizli anahtar veritabanında doğrulanır; yanlışsa hedef listesi dönmez
-  const { data: targets, error } = await sb.rpc('push_targets', { p_secret: secret, p_user_ids: payload.user_ids ?? null });
+  const { data: targets, error } = await sb.rpc('push_targets', { p_secret: secret, p_user_ids: payload.user_ids ?? null, p_filter: payload.filter ?? null });
   if (error) return json({ error: 'Yetkisiz' }, 401);
   const tokens = (targets as { token: string }[]).map((t) => t.token);
   if (tokens.length === 0) return json({ sent: 0, total: 0 });

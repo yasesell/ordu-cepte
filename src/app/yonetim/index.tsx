@@ -61,6 +61,8 @@ function Dashboard() {
 
         <SectionTitle>İçerik</SectionTitle>
         <Card>
+          <Row icon="hospital-box-outline" color="#E05A6D" title="Nöbetçi eczaneler" subtitle="Bugünün ve yarının nöbet listesi" onPress={() => router.push('/yonetim/nobetci' as never)} />
+          <Row icon="rss" color="#4F78C8" title="Haber kaynakları" subtitle="RSS kaynakları, 30 dakikada bir otomatik" onPress={() => router.push('/yonetim/haber-kaynaklari' as never)} />
           <Row icon="pill" color="#F27A8A" title="Şehir kayıtları" subtitle="Eczane, haber, kampanya, duyuru, kesinti…" onPress={() => router.push('/yonetim/kayitlar')} />
           <Row icon="flag-outline" color="#F5A524" title="İlan denetimi" subtitle="Kullanıcıların verdiği ilanlar" onPress={() => router.push({ pathname: '/yonetim/kayitlar', params: { kullanici: '1' } } as never)} />
           <Row icon="storefront-outline" color="#5BD69B" title="İşletmeler ve menüler" subtitle={stats ? `${stats.shops} işletme` : 'Sofra ve Çiçek'} onPress={() => router.push('/yonetim/isletmeler')} last />

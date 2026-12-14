@@ -144,6 +144,20 @@ const fromDbOrder = (o: api.DbOrder): Order => ({
   userId: o.user_id,
 });
 
+/**
+ * Yönetici bugünün nöbet listesini girdiyse eczanelerin "Nöbetçi" durumu ondan gelir.
+ * Liste girilmemişse kayıtlardaki durum aynen kalır.
+ */
+function applyDuty(items: Item[], dutyIds: string[]): Item[] {
+  if (dutyIds.length === 0) return items;
+  const duty = new Set(dutyIds);
+  return items.map((it) => {
+    if (it.moduleId !== 'eczane') return it;
+    if (duty.has(it.id)) return { ...it, category: 'Nöbetçi', badge: 'NÖBETÇİ', badgeColor: '#E05A6D' };
+    return it.category === 'Nöbetçi' ? { ...it, category: 'Açık', badge: undefined, badgeColor: undefined } : it;
+  });
+}
+
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const system = useColorScheme();
   const [local, setLocal] = useState<Local>(DEFAULTS);
@@ -190,8 +204,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!BACKEND_ENABLED) return;
     setListingsLoading(true);
     try {
-      const [l, sh] = await Promise.all([api.fetchListings(userIdRef.current), api.fetchShops()]);
-      setRemoteListings(l);
+      const [l, sh, duty] = await Promise.all([
+        api.fetchListings(userIdRef.current),
+        api.fetchShops(),
+        api.fetchDutyListingIds().catch(() => [] as string[]),
+      ]);
+      setRemoteListings(applyDuty(l, duty));
       setRemoteShops(sh);
     } catch {
       // bağlantı yoksa son liste kalır

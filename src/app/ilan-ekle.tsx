@@ -1,10 +1,14 @@
+import { Feather } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '../components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Chip, Field, Screen, SectionTitle } from '../components/ui';
 import { MODULES } from '../data/modules';
+import * as api from '../lib/api';
 import { useApp } from '../lib/store';
 import { errorText } from '../lib/supabase';
 
@@ -23,7 +27,38 @@ const LABELS: Record<string, { title: string; price?: string; extra?: string }> 
 
 export default function NewListing() {
   const params = useLocalSearchParams<{ modul?: string }>();
-  const { colors, addMyItem, signedIn } = useApp();
+  const { colors, addMyItem, signedIn, user, backend } = useApp();
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [uploading, setUploading] = useState(0);
+  const MAX_PHOTOS = 5;
+
+  const pickPhotos = async () => {
+    if (!user || !backend) return Alert.alert('Fotoğraf eklenemiyor', 'Fotoğraf eklemek için giriş yapmış olmalısın.');
+    const left = MAX_PHOTOS - photos.length;
+    const res = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsMultipleSelection: true,
+      selectionLimit: left,
+      quality: 0.7,
+    });
+    if (res.canceled) return;
+    const assets = res.assets.slice(0, left);
+    const tooBig = assets.filter((a) => a.fileSize && a.fileSize > 5 * 1024 * 1024).length;
+    const ok = assets.filter((a) => !a.fileSize || a.fileSize <= 5 * 1024 * 1024);
+    setUploading(ok.length);
+    for (const a of ok) {
+      try {
+        const url = await api.uploadMyListingImage(user.id, a.uri, a.mimeType ?? 'image/jpeg');
+        setPhotos((p) => [...p, url].slice(0, MAX_PHOTOS));
+      } catch (e) {
+        Alert.alert('Fotoğraf yüklenemedi', errorText(e));
+        break;
+      } finally {
+        setUploading((n) => Math.max(0, n - 1));
+      }
+    }
+    if (tooBig) Alert.alert('Bazı fotoğraflar eklenmedi', `${tooBig} fotoğraf 5 MB'tan büyük olduğu için atlandı.`);
+  };
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!signedIn) router.replace('/giris');
@@ -54,6 +89,7 @@ export default function NewListing() {
       phone: phone.trim() || undefined,
       badge: moduleId === 'kan' ? 'ACİL' : undefined,
       badgeColor: moduleId === 'kan' ? '#E5484D' : undefined,
+      images: photos.length ? photos : undefined,
     });
     Alert.alert('Yayınlandı', `"${item.title}" ${m.name} bölümünde yayında.`, [
       { text: 'Tamam', onPress: () => router.back() },
@@ -87,6 +123,45 @@ export default function NewListing() {
             </>
           )}
 
+          <SectionTitle>{`Fotoğraflar (${photos.length}/${MAX_PHOTOS})`}</SectionTitle>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+            {photos.map((uri, i) => (
+              <View key={uri} style={{ width: 96, height: 96, borderRadius: 14, overflow: 'hidden', backgroundColor: colors.surface }}>
+                <Image source={{ uri }} style={{ flex: 1 }} contentFit="cover" />
+                {i === 0 && (
+                  <View style={{ position: 'absolute', left: 6, bottom: 6, backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 }}>
+                    <Text style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>Kapak</Text>
+                  </View>
+                )}
+                <Pressable
+                  onPress={() => setPhotos((p) => p.filter((x) => x !== uri))}
+                  accessibilityLabel="Fotoğrafı kaldır"
+                  hitSlop={8}
+                  style={{ position: 'absolute', right: 6, top: 6, width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <Feather name="x" size={15} color="#fff" />
+                </Pressable>
+              </View>
+            ))}
+            {Array.from({ length: uploading }).map((_, i) => (
+              <View key={`u${i}`} style={{ width: 96, height: 96, borderRadius: 14, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+                <ActivityIndicator color={colors.accent} />
+              </View>
+            ))}
+            {photos.length + uploading < MAX_PHOTOS && (
+              <Pressable
+                onPress={pickPhotos}
+                disabled={uploading > 0}
+                accessibilityLabel="Fotoğraf ekle"
+                style={{ width: 96, height: 96, borderRadius: 14, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.border, alignItems: 'center', justifyContent: 'center', gap: 4 }}
+              >
+                <Feather name="camera" size={22} color={colors.textDim} />
+                <Text style={{ color: colors.textDim, fontSize: 12, fontWeight: '600' }}>Ekle</Text>
+              </Pressable>
+            )}
+          </ScrollView>
+          <Text style={{ color: colors.textFaint, fontSize: 12.5, marginTop: 8 }}>İlk fotoğraf kapak olur. Fotoğraflı ilanlar çok daha fazla ilgi görür.</Text>
+
           <View style={{ height: 18 }} />
           <Field label={L.title} value={title} onChangeText={setTitle} placeholder="Kısa ve açıklayıcı yaz" />
           {L.extra && <Field label={L.extra} value={extra} onChangeText={setExtra} placeholder="Örn. Altınordu, Şarkiye Mah." />}
@@ -97,7 +172,7 @@ export default function NewListing() {
           <Text style={{ color: colors.textFaint, fontSize: 12.5, marginBottom: 14 }}>
             İlanın topluluk kurallarına uygun olmalıdır. Yanıltıcı ilanlar kaldırılır.
           </Text>
-          <Button label="Yayınla" icon="send" disabled={title.trim().length < 3 || busy} onPress={submit} />
+          <Button label="Yayınla" icon="send" disabled={title.trim().length < 3 || busy || uploading > 0} onPress={submit} />
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>

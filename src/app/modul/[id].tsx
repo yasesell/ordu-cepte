@@ -8,19 +8,29 @@ import AdBanner from '../../components/AdBanner';
 import ItemCard from '../../components/ItemCard';
 import { Chip, Empty, IconButton, Screen } from '../../components/ui';
 import { getModule } from '../../data/modules';
+import { usePrefs } from '../../lib/prefs';
 import { useApp, useItems } from '../../lib/store';
+
+const TIMED_LIST = ['kesinti', 'etkinlik'];
 
 export default function ModuleList() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors, backend, listingsLoading, refreshListings, requireLogin } = useApp();
   const moduleItems = useItems(id);
+  const prefs = usePrefs();
   const insets = useSafeAreaInsets();
   const m = getModule(id);
   const [filter, setFilter] = useState('Tümü');
   const [q, setQ] = useState('');
 
   const data = useMemo(() => {
-    const all = moduleItems;
+    // Kesinti ve etkinliklerde bitmiş olanlar gizlenir, en yakın olan üstte
+    const now = Date.now();
+    const all = TIMED_LIST.includes(id)
+      ? moduleItems
+          .filter((i) => !i.endsAt || i.endsAt > now)
+          .sort((a, b) => (a.startsAt ?? Infinity) - (b.startsAt ?? Infinity))
+      : moduleItems;
     const needle = q.trim().toLocaleLowerCase('tr-TR');
     return all.filter(
       (i) =>
@@ -46,6 +56,20 @@ export default function ModuleList() {
         ListHeaderComponent={
           <View>
             <Text style={{ color: colors.textDim, marginBottom: 12 }}>{m.description}</Text>
+            {id === 'kesinti' && (
+              <Pressable
+                onPress={() => router.push('/bildirim-tercihleri' as never)}
+                style={[styles.search, { backgroundColor: colors.accentSoft, borderColor: colors.accentSoft, paddingVertical: 12, marginBottom: 12 }]}
+              >
+                <Feather name="map-pin" size={18} color={colors.accent} />
+                <Text style={{ color: colors.text, flex: 1, fontSize: 14 }}>
+                  {prefs.district
+                    ? `Bildirim: ${prefs.district}${prefs.neighborhood ? ` · ${prefs.neighborhood}` : ''}`
+                    : 'Mahalleni seç, kesinti olunca haber verelim'}
+                </Text>
+                <Feather name="chevron-right" size={18} color={colors.textDim} />
+              </Pressable>
+            )}
             <View style={[styles.search, { backgroundColor: colors.surface, borderColor: colors.border }]}>
               <Feather name="search" size={18} color={colors.textFaint} />
               <TextInput

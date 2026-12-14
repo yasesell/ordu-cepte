@@ -12,9 +12,8 @@ import { Card, IconButton, Row, SectionTitle } from './ui';
 const W = Math.min(Dimensions.get('window').width * 0.84, 380);
 
 export const SUPPORT = {
-  email: 'destek@orducepte.com',
-  web: 'https://orducepte.com',
-  instagram: 'https://instagram.com/orducepte',
+  email: 'onurbalci52@gmail.com',
+  web: 'https://yasesell.github.io/ordu-cepte',
 };
 
 export default function SideMenu({ visible, onClose }: { visible: boolean; onClose: () => void }) {
@@ -123,9 +122,6 @@ export default function SideMenu({ visible, onClose }: { visible: boolean; onClo
             <View style={{ flexDirection: 'row', gap: 10, padding: 12 }}>
               <Pressable onPress={() => openUrl(SUPPORT.web)} style={[styles.social, { backgroundColor: colors.surface2, borderColor: colors.border }]}>
                 <Feather name="globe" size={24} color={colors.textDim} />
-              </Pressable>
-              <Pressable onPress={() => openUrl(SUPPORT.instagram)} style={[styles.social, { backgroundColor: colors.surface2, borderColor: colors.border }]}>
-                <MaterialCommunityIcons name="instagram" size={26} color="#E1306C" />
               </Pressable>
             </View>
           </Card>

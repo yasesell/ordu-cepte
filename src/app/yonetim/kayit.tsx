@@ -11,6 +11,7 @@ import { Button, Card, Chip, Field, Screen, SectionTitle } from '../../component
 import { ORDU_CENTER } from '../../data/items';
 import { getModule, MODULES } from '../../data/modules';
 import * as api from '../../lib/api';
+import { DISTRICTS } from '../../lib/prefs';
 import { useApp, useItem } from '../../lib/store';
 import { errorText } from '../../lib/supabase';
 
@@ -29,6 +30,23 @@ export default function AdminRecordForm() {
     </AdminGuard>
   );
 }
+
+/** "14.12 09:00" ya da "14.12.2026 09:00" → ISO (Türkiye saati) */
+const parseTrDate = (v: string): string | null => {
+  const m = v.trim().match(/^(\d{1,2})[./](\d{1,2})(?:[./](\d{4}))?\s+(\d{1,2})[:.](\d{2})$/);
+  if (!m) return null;
+  const y = m[3] ?? String(new Date().getFullYear());
+  const p2 = (x: string) => x.padStart(2, '0');
+  const iso = `${y}-${p2(m[2])}-${p2(m[1])}T${p2(m[4])}:${m[5]}:00+03:00`;
+  return Number.isNaN(Date.parse(iso)) ? null : iso;
+};
+const fmtTrDate = (ms?: number) => {
+  if (!ms) return '';
+  const d = new Date(ms + 3 * 3600e3);
+  const p2 = (x: number) => String(x).padStart(2, '0');
+  return `${p2(d.getUTCDate())}.${p2(d.getUTCMonth() + 1)}.${d.getUTCFullYear()} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`;
+};
+const TIMED = ['kesinti', 'etkinlik', 'duyuru'];
 
 const num = (s: string) => {
   const v = parseFloat(s.replace(',', '.'));
@@ -57,7 +75,13 @@ function Form() {
     date_text: existing?.ownerId ? '' : existing?.date ?? '',
     badge: existing?.badge ?? '',
     badge_color: existing?.badgeColor ?? '',
+    starts: fmtTrDate(existing?.startsAt),
+    ends: fmtTrDate(existing?.endsAt),
+    neighborhoods: (existing?.neighborhoods ?? []).join(', '),
   });
+  const [district, setDistrict] = useState<string | null>(existing?.district ?? null);
+  const timed = TIMED.includes(moduleId);
+  const isOutage = moduleId === 'kesinti';
   const set = (k: keyof typeof f) => (v: string) => setF((s) => ({ ...s, [k]: v }));
   const [busy, setBusy] = useState(false);
   const [image, setImage] = useState(existing?.image ?? '');
@@ -80,7 +104,10 @@ function Form() {
 
   const latOk = !f.lat || num(f.lat) !== null;
   const lngOk = !f.lng || num(f.lng) !== null;
-  const valid = f.title.trim().length >= 3 && latOk && lngOk && (!f.lat === !f.lng);
+  const startsOk = !f.starts.trim() || parseTrDate(f.starts) !== null;
+  const endsOk = !f.ends.trim() || parseTrDate(f.ends) !== null;
+  const valid =
+    f.title.trim().length >= 3 && latOk && lngOk && (!f.lat === !f.lng) && startsOk && endsOk && (!isOutage || !!district);
 
   const [notify, setNotify] = useState(false);
   const { user } = useApp();
@@ -117,6 +144,14 @@ function Form() {
           badge: t(f.badge),
           badge_color: f.badge.trim() ? f.badge_color || '#E5484D' : null,
           image_url: image || null,
+          ...(timed
+            ? {
+                starts_at: f.starts.trim() ? parseTrDate(f.starts) : null,
+                ends_at: f.ends.trim() ? parseTrDate(f.ends) : null,
+                district,
+                neighborhoods: f.neighborhoods.split(',').map((x) => x.trim()).filter(Boolean),
+              }
+            : {}),
         },
         existing?.id,
       );
@@ -131,6 +166,7 @@ function Form() {
               icon: m?.icon ?? 'bullhorn-outline',
               color: m?.color ?? '#5AB4F0',
               link: `/detay/${saved.id}`,
+              category: moduleId === 'haberler' ? 'haber' : moduleId === 'etkinlik' ? 'etkinlik' : 'duyuru',
             },
             user.id,
           );
@@ -206,6 +242,36 @@ function Form() {
           <Field label="Fiyat / ücret" value={f.price} onChangeText={set('price')} placeholder="Örn. 150 ₺ veya Ücretsiz" />
           <Field label="Tarih / saat metni" value={f.date_text} onChangeText={set('date_text')} placeholder="Örn. 14 Aralık · 20:00" />
 
+          {timed && (
+            <>
+              <SectionTitle>{isOutage ? 'Kesinti zamanı ve yeri' : 'Zaman ve yer'}</SectionTitle>
+              <Text style={{ color: colors.textFaint, fontSize: 12.5, marginBottom: 10 }}>
+                Tarihleri "14.12 09:00" ya da "14.12.2026 09:00" biçiminde yaz.{isOutage ? ' Kesinti kaydedilince o ilçede (ve yazdıysan o mahallelerde) bildirim açık olanlara otomatik bildirim gider.' : ''}
+              </Text>
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <View style={{ flex: 1 }}>
+                  <Field label="Başlangıç" value={f.starts} onChangeText={set('starts')} placeholder="14.12 09:00" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Field label="Bitiş" value={f.ends} onChangeText={set('ends')} placeholder="14.12 16:00" />
+                </View>
+              </View>
+              {(!startsOk || !endsOk) && <Text style={{ color: colors.danger, marginBottom: 10 }}>Tarihi 14.12 09:00 biçiminde yaz.</Text>}
+              <Text style={{ color: colors.textDim, fontSize: 13, marginBottom: 8 }}>İlçe{isOutage ? ' *' : ''}</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+                {DISTRICTS.map((d) => (
+                  <Chip key={d} label={d} active={district === d} onPress={() => setDistrict(district === d ? null : d)} />
+                ))}
+              </View>
+              <Field
+                label="Etkilenen mahalleler (virgülle ayır)"
+                value={f.neighborhoods}
+                onChangeText={set('neighborhoods')}
+                placeholder="Örn. Akyazı, Şarkiye, Bucak"
+              />
+            </>
+          )}
+
           <SectionTitle>Haritada göster (isteğe bağlı)</SectionTitle>
           <Text style={{ color: colors.textFaint, fontSize: 12.5, marginBottom: 10 }}>
             Google Haritalar'da yere basılı tut, çıkan koordinatı (ör. 40.9849, 37.8784) kopyala. Ordu merkezi: {ORDU_CENTER.latitude}, {ORDU_CENTER.longitude}
@@ -241,6 +307,7 @@ function Form() {
             </View>
           )}
 
+          {!isOutage && (
           <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, marginBottom: 14, borderColor: notify ? colors.accent : colors.border }}>
             <View style={{ flex: 1 }}>
               <Text style={{ color: colors.text, fontWeight: '700', fontSize: 15.5 }}>
@@ -252,6 +319,7 @@ function Form() {
             </View>
             <Switch value={notify} onValueChange={setNotify} trackColor={{ true: colors.accent, false: colors.border }} thumbColor="#fff" />
           </Card>
+          )}
           <Button
             label={notify ? (existing ? 'Kaydet ve bildir' : 'Ekle ve bildir') : existing ? 'Kaydet' : 'Ekle'}
             icon={notify ? 'send' : 'check'}

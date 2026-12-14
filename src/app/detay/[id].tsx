@@ -2,7 +2,7 @@ import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import React from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import AdBanner from '../../components/AdBanner';
 import { Text } from '../../components/Text';
 import MapView, { Marker } from 'react-native-maps';
@@ -19,6 +19,7 @@ export default function Detail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors, isDark, favorites, toggleFavorite, removeMyItem, backend, requireLogin, isAdmin, refreshListings } = useApp();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const item = useItem(id);
 
   if (!item) return <Screen title="Bulunamadı"><Empty icon="alert-circle-outline" title="Kayıt bulunamadı" text="Silinmiş olabilir." /></Screen>;
@@ -40,13 +41,32 @@ export default function Detail() {
       right={<IconButton icon="share-2" onPress={() => shareText(`${item.title}\n${item.subtitle ?? ''}\n— Ordu Cepte`)} />}
     >
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 40 }}>
-        <View style={[styles.hero, { backgroundColor: color + '1F' }, item.image ? { height: 220 } : null]}>
-          {item.image ? (
-            <Image source={{ uri: item.image }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
-          ) : (
-            <MaterialCommunityIcons name={m?.icon ?? 'information-outline'} size={44} color={color} />
-          )}
-        </View>
+        {item.images && item.images.length > 1 ? (
+          <ScrollView
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            style={{ marginHorizontal: -16 }}
+            accessibilityLabel={`${item.images.length} fotoğraf`}
+          >
+            {item.images.map((uri, i) => (
+              <View key={uri} style={{ width, height: 260, paddingHorizontal: 16 }}>
+                <Image source={{ uri }} style={{ flex: 1, borderRadius: 22 }} contentFit="cover" transition={150} />
+                <View style={[styles.counter, { backgroundColor: 'rgba(0,0,0,0.55)' }]}>
+                  <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>{i + 1} / {item.images!.length}</Text>
+                </View>
+              </View>
+            ))}
+          </ScrollView>
+        ) : (
+          <View style={[styles.hero, { backgroundColor: color + '1F' }, item.image ? { height: 220 } : null]}>
+            {item.image ? (
+              <Image source={{ uri: item.image }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
+            ) : (
+              <MaterialCommunityIcons name={m?.icon ?? 'information-outline'} size={44} color={color} />
+            )}
+          </View>
+        )}
 
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginTop: 16 }}>
           {item.badge && <Badge label={item.badge} color={item.badgeColor ?? color} />}
@@ -79,10 +99,21 @@ export default function Detail() {
           <Action icon={fav ? 'heart' : 'heart'} label={fav ? 'Favoride' : 'Favori'} onPress={() => toggleFavorite(item.id)} />
         </View>
 
-        {(item.body || item.date || item.address || item.meta) && (
+        {item.externalUrl && (
+          <Button
+            style={{ marginBottom: 14 }}
+            label={item.source ? `Haberin tamamı: ${item.source}` : 'Kaynağında oku'}
+            icon="external-link"
+            variant="ghost"
+            onPress={() => Linking.openURL(item.externalUrl!)}
+          />
+        )}
+
+        {(item.body || item.date || item.address || item.meta || item.district) && (
           <Card style={{ padding: 16, gap: 12 }}>
             {item.body && <Text style={{ color: colors.text, fontSize: 15.5, lineHeight: 23 }}>{item.body}</Text>}
             {item.date && <InfoLine icon="clock" text={item.date} />}
+            {item.district && <InfoLine icon="map" text={item.neighborhoods?.length ? `${item.district}: ${item.neighborhoods.map((n) => n.charAt(0).toLocaleUpperCase('tr-TR') + n.slice(1)).join(', ')}` : item.district} />}
             {item.address && <InfoLine icon="map-pin" text={item.address} />}
             {item.phone && <InfoLine icon="phone" text={item.phone} />}
             {item.meta?.map((x) => <InfoLine key={x.label} icon="info" text={`${x.label}: ${x.value}`} />)}
@@ -194,6 +225,7 @@ function InfoLine({ icon, text }: { icon: React.ComponentProps<typeof Feather>['
 
 const styles = StyleSheet.create({
   hero: { height: 150, borderRadius: 22, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  counter: { position: 'absolute', right: 28, bottom: 12, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
   title: { fontSize: 24, fontWeight: '800', marginTop: 10 },
   actions: { flexDirection: 'row', gap: 10, marginVertical: 18 },
   action: { flex: 1, alignItems: 'center', paddingVertical: 14, borderRadius: 18, borderWidth: 1 },

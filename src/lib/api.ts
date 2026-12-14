@@ -30,6 +30,14 @@ type ListingRow = {
   image_url: string | null;
   owner_id: string | null;
   created_at: string;
+  // features.sql ile gelen alanlar (göç uygulanmadan önce yoklar)
+  images?: string[] | null;
+  external_url?: string | null;
+  source?: string | null;
+  starts_at?: string | null;
+  ends_at?: string | null;
+  district?: string | null;
+  neighborhoods?: string[] | null;
 };
 
 export type Profile = {
@@ -80,6 +88,20 @@ const ago = (iso: string) => {
   return d === 1 ? 'Dün' : `${d} gün önce`;
 };
 
+const TR_MONTHS = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+/** Türkiye saatiyle "14 Ara 09:00 – 16:00" */
+export const rangeText = (startIso: string, endIso?: string | null) => {
+  const parts = (iso: string) => {
+    const d = new Date(new Date(iso).getTime() + 3 * 3600e3);
+    const hm = `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+    return { day: `${d.getUTCDate()} ${TR_MONTHS.at(d.getUTCMonth())}`, hm };
+  };
+  const a = parts(startIso);
+  if (!endIso) return `${a.day} ${a.hm}`;
+  const b = parts(endIso);
+  return a.day === b.day ? `${a.day} ${a.hm} – ${b.hm}` : `${a.day} ${a.hm} – ${b.day} ${b.hm}`;
+};
+
 export const rowToItem = (r: ListingRow, userId?: string): Item => ({
   id: r.id,
   moduleId: r.module_id,
@@ -93,13 +115,20 @@ export const rowToItem = (r: ListingRow, userId?: string): Item => ({
   lng: r.lng ?? undefined,
   price: r.price ?? undefined,
   // Kullanıcı ilanlarında tarih yerine "2 saat önce" gösterilir
-  date: r.date_text ?? (r.owner_id ? ago(r.created_at) : undefined),
+  date: r.date_text ?? (r.starts_at ? rangeText(r.starts_at, r.ends_at) : r.owner_id || r.source ? ago(r.created_at) : undefined),
   badge: r.badge ?? undefined,
   badgeColor: r.badge_color ?? undefined,
   meta: r.meta ?? undefined,
   mine: !!userId && r.owner_id === userId,
   ownerId: r.owner_id ?? undefined,
-  image: r.image_url ?? undefined,
+  image: r.image_url ?? r.images?.[0] ?? undefined,
+  images: r.images?.length ? r.images : undefined,
+  externalUrl: r.external_url ?? undefined,
+  source: r.source ?? undefined,
+  startsAt: r.starts_at ? new Date(r.starts_at).getTime() : undefined,
+  endsAt: r.ends_at ? new Date(r.ends_at).getTime() : undefined,
+  district: r.district ?? undefined,
+  neighborhoods: r.neighborhoods?.length ? r.neighborhoods : undefined,
   createdAt: new Date(r.created_at).getTime(),
 });
 
@@ -126,6 +155,8 @@ export async function createListing(userId: string, it: Omit<Item, 'id' | 'mine'
       badge: it.badge ?? null,
       badge_color: it.badgeColor ?? null,
       owner_id: userId,
+      // Fotoğraf yoksa alanı hiç gönderme (veritabanı göçü uygulanmamış olabilir)
+      ...(it.images?.length ? { images: it.images, image_url: it.images[0] } : {}),
     })
     .select()
     .single();
@@ -424,15 +455,23 @@ export function subscribeNotifications(onChange: () => void) {
 }
 
 // ---------- Yönetim (yalnızca yönetici; yetkiyi veritabanı denetler) ----------
-export async function sendNotification(n: { title: string; body?: string; icon?: string; color?: string; link?: string }, userId: string) {
-  const { error } = await db().from('notifications').insert({
+export type NotificationCategory = 'duyuru' | 'haber' | 'etkinlik' | 'kesinti' | 'hava';
+
+export async function sendNotification(
+  n: { title: string; body?: string; icon?: string; color?: string; link?: string; category?: NotificationCategory; district?: string | null },
+  userId: string,
+) {
+  const row = {
     title: n.title,
     body: n.body || null,
     icon: n.icon ?? 'bullhorn-outline',
     color: n.color ?? '#5AB4F0',
     link: n.link || null,
     created_by: userId,
-  });
+  };
+  let { error } = await db().from('notifications').insert({ ...row, category: n.category ?? 'duyuru', district: n.district ?? null });
+  // Veritabanı göçü uygulanmamışsa kategori sütunu yoktur
+  if (error?.code === '42703' || error?.code === 'PGRST204') ({ error } = await db().from('notifications').insert(row));
   if (error) throw error;
 }
 
@@ -456,6 +495,13 @@ export type ListingInput = {
   badge?: string | null;
   badge_color?: string | null;
   image_url?: string | null;
+  images?: string[];
+  starts_at?: string | null;
+  ends_at?: string | null;
+  district?: string | null;
+  neighborhoods?: string[];
+  external_url?: string | null;
+  source?: string | null;
 };
 
 /** id verilirse günceller, verilmezse yeni kayıt (sahipsiz, yani resmi kayıt) ekler */
@@ -550,4 +596,77 @@ export async function uploadListingImage(uri: string, mimeType = 'image/jpeg'): 
   const { error } = await db().storage.from('listing-images').upload(path, body, { contentType: mimeType, upsert: false });
   if (error) throw error;
   return db().storage.from('listing-images').getPublicUrl(path).data.publicUrl;
+}
+
+/** Kullanıcının kendi ilanı için fotoğraf yükler (u/<kullanıcı>/… klasörüne) */
+export async function uploadMyListingImage(userId: string, uri: string, mimeType = 'image/jpeg'): Promise<string> {
+  const ext = mimeType.includes('png') ? 'png' : mimeType.includes('webp') ? 'webp' : 'jpg';
+  const path = `u/${userId}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}.${ext}`;
+  const body = await (await fetch(uri)).arrayBuffer();
+  const { error } = await db().storage.from('listing-images').upload(path, body, { contentType: mimeType, upsert: false });
+  if (error) throw error;
+  return db().storage.from('listing-images').getPublicUrl(path).data.publicUrl;
+}
+
+// ---------- Nöbetçi eczane ----------
+/** Nöbet sabah 08.30'da devredilir; Türkiye saati UTC+3 (yaz saati yok) */
+export function dutyDate(offsetDays = 0, now = Date.now()): string {
+  return new Date(now + 3 * 3600e3 - 8.5 * 3600e3 + offsetDays * 86400e3).toISOString().slice(0, 10);
+}
+
+export async function fetchDutyListingIds(date = dutyDate()): Promise<string[]> {
+  const { data, error } = await db().from('duty_pharmacies').select('listing_id').eq('duty_date', date);
+  if (error) throw error;
+  return (data as { listing_id: string }[]).map((r) => r.listing_id);
+}
+
+/** O günün nöbet listesini verilen eczanelerle değiştirir (yalnızca yönetici) */
+export async function adminSetDuty(date: string, listingIds: string[]) {
+  const del = await db().from('duty_pharmacies').delete().eq('duty_date', date);
+  if (del.error) throw del.error;
+  if (listingIds.length === 0) return;
+  const { error } = await db()
+    .from('duty_pharmacies')
+    .insert(listingIds.map((id) => ({ listing_id: id, duty_date: date, source: 'admin' })));
+  if (error) throw error;
+}
+
+// ---------- Haber kaynakları (yalnızca yönetici) ----------
+export type NewsFeed = {
+  id: string;
+  name: string;
+  url: string;
+  category: string | null;
+  is_active: boolean;
+  last_fetched_at: string | null;
+  last_count: number | null;
+  last_error: string | null;
+};
+
+export async function adminFetchFeeds(): Promise<NewsFeed[]> {
+  const { data, error } = await db().from('news_feeds').select('*').order('created_at');
+  if (error) throw error;
+  return data as NewsFeed[];
+}
+
+export async function adminSaveFeed(f: { name: string; url: string; category?: string | null }) {
+  const { error } = await db().from('news_feeds').insert({ name: f.name, url: f.url, category: f.category ?? null });
+  if (error) throw error;
+}
+
+export async function adminToggleFeed(id: string, active: boolean) {
+  const { error } = await db().from('news_feeds').update({ is_active: active }).eq('id', id);
+  if (error) throw error;
+}
+
+export async function adminDeleteFeed(id: string) {
+  const { error } = await db().from('news_feeds').delete().eq('id', id);
+  if (error) throw error;
+}
+
+/** Kaynakları hemen çeker; her kaynaktan kaç haber geldiğini döndürür */
+export async function adminSyncNews(): Promise<Record<string, number | string>> {
+  const { data, error } = await db().functions.invoke('sync-news', { body: {} });
+  if (error) throw error;
+  return (data as { report: Record<string, number | string> }).report ?? {};
 }

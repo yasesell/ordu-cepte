@@ -10,6 +10,7 @@ import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
+import { loadPrefs, prefsJson } from './prefs';
 import { supabase } from './supabase';
 
 const TOKEN_KEY = 'ordu-cepte:push-token';
@@ -44,7 +45,16 @@ export async function registerForPush(): Promise<string | null> {
     if (status !== 'granted') return null;
     const { data: token } = await Notifications.getDevicePushTokenAsync();
     if (typeof token !== 'string') return null;
-    const { error } = await supabase.rpc('register_push_token', { p_token: token, p_platform: Platform.OS });
+    const prefs = await loadPrefs();
+    let { error } = await supabase.rpc('register_push_token', {
+      p_token: token,
+      p_platform: Platform.OS,
+      p_prefs: prefsJson(prefs),
+      p_district: prefs.district,
+      p_neighborhood: prefs.neighborhood,
+    });
+    // Sunucu henüz eski sürümdeyse tercihsiz kaydet
+    if (error) ({ error } = await supabase.rpc('register_push_token', { p_token: token, p_platform: Platform.OS }));
     if (error) return null;
     await AsyncStorage.setItem(TOKEN_KEY, token).catch(() => {});
     return token;

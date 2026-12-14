@@ -23,6 +23,17 @@ export type Item = {
   ownerId?: string;
   /** Kapak görseli (https) */
   image?: string;
+  /** Tüm fotoğraflar (en fazla 5) */
+  images?: string[];
+  /** Haber gibi dışarıdan gelen kayıtlarda kaynağın adresi ve adı */
+  externalUrl?: string;
+  source?: string;
+  /** Kesinti ve etkinliklerde başlangıç-bitiş (ms) */
+  startsAt?: number;
+  endsAt?: number;
+  /** Kesintilerde ilçe ve mahalleler */
+  district?: string;
+  neighborhoods?: string[];
   createdAt?: number;
 };
 

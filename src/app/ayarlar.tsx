@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import React from 'react';
 import { Alert, ScrollView, Switch, View } from 'react-native';
 import { Text } from '../components/Text';
@@ -28,14 +29,21 @@ export default function Settings() {
             title="Anlık bildirimler"
             subtitle="Kan çağrısı, kesinti, sipariş durumu"
             right={<Switch value={notificationsOn} onValueChange={setNotificationsOn} />}
+          />
+          <Row
+            icon="map-marker-radius-outline"
+            color="#2F9C8F"
+            title="Mahallem ve bildirim türleri"
+            subtitle="İlçe, mahalle, hangi bildirimlerin geleceği"
+            onPress={() => router.push('/bildirim-tercihleri' as never)}
             last
           />
         </Card>
 
         <SectionTitle>Hakkında</SectionTitle>
         <Card>
-          <Row icon="shield-check-outline" color={colors.textDim} title="Gizlilik politikası" onPress={() => openUrl(`${SUPPORT.web}/gizlilik`)} />
-          <Row icon="file-document-outline" color={colors.textDim} title="Kullanım koşulları" onPress={() => openUrl(`${SUPPORT.web}/kosullar`)} />
+          <Row icon="shield-check-outline" color={colors.textDim} title="Gizlilik politikası" onPress={() => openUrl(`${SUPPORT.web}/gizlilik.html`)} />
+          <Row icon="file-document-outline" color={colors.textDim} title="Kullanım koşulları" onPress={() => openUrl(`${SUPPORT.web}/kosullar.html`)} />
           <Row icon="email-outline" color={colors.textDim} title="Bize yazın" onPress={() => openUrl(`mailto:${SUPPORT.email}`)} last />
         </Card>
 
