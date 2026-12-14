@@ -448,7 +448,15 @@ export async function signInWithGoogle() {
     options: { redirectTo: GOOGLE_REDIRECT, skipBrowserRedirect: true, queryParams: { prompt: 'select_account' } },
   });
   if (error) throw error;
-  const res = await WebBrowser.openAuthSessionAsync(data.url, GOOGLE_REDIRECT);
+  // Samsung Internet gibi bazı tarayıcılar girişten sonra uygulamaya geri dönmüyor (oturum açılıyor ama
+  // uygulamaya iletilmiyor). Telefonda Chrome varsa giriş penceresini Chrome ile açarız.
+  let browserPackage: string | undefined;
+  try {
+    const b = await WebBrowser.getCustomTabsSupportingBrowsersAsync();
+    const all = [b.preferredBrowserPackage, b.defaultBrowserPackage, ...(b.browserPackages ?? []), ...(b.servicePackages ?? [])].filter(Boolean) as string[];
+    browserPackage = ['com.android.chrome', 'com.chrome.beta', 'com.google.android.apps.chrome'].find((p) => all.includes(p));
+  } catch {}
+  const res = await WebBrowser.openAuthSessionAsync(data.url, GOOGLE_REDIRECT, browserPackage ? { browserPackage } : undefined);
   // Başarılıysa oturumu burada kur; değilse dönüş bağlantısı (+native-intent) kurmuş olabilir
   if (res.type === 'success') return finishOAuthRedirect(res.url);
   const { data: cur } = await db().auth.getSession();
