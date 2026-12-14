@@ -2,10 +2,10 @@ import * as Linking from 'expo-linking';
 import { BricolageGrotesque_600SemiBold, BricolageGrotesque_700Bold, BricolageGrotesque_800ExtraBold } from '@expo-google-fonts/bricolage-grotesque';
 import { Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold, Figtree_800ExtraBold } from '@expo-google-fonts/figtree';
 import { useFonts } from 'expo-font';
-import { Stack, type ErrorBoundaryProps } from 'expo-router';
+import { Stack, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '../components/Text';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as api from '../lib/api';
@@ -14,8 +14,23 @@ import { startPremium, usePremium } from '../lib/premium';
 import { usePushNotifications } from '../lib/push';
 import { AppProvider, useApp } from '../lib/store';
 
+// Teşhis: JS iş parçacığı canlı mı? Android kaydına (logcat, ReactNativeJS) birkaç saniyede bir iz bırakır.
+// Donma testinde bu izler arasındaki boşluklar donmanın nerede olduğunu gösterir. Maliyeti yok denecek kadar az.
+let heartbeat: ReturnType<typeof setInterval> | null = null;
+function startHeartbeat() {
+  if (heartbeat || Platform.OS !== 'android') return;
+  heartbeat = setInterval(() => console.log('[OC] hb'), 3000);
+}
+
 function Root() {
   const { colors, isDark, notificationsOn, ready, user, backend } = useApp();
+  const pathname = usePathname();
+  React.useEffect(() => {
+    startHeartbeat();
+  }, []);
+  React.useEffect(() => {
+    console.log('[OC] route', pathname);
+  }, [pathname]);
   usePushNotifications({ enabled: backend && notificationsOn, ready, userId: user?.id });
   React.useEffect(() => {
     void startPremium();

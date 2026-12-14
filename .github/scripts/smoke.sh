@@ -4,6 +4,7 @@ set -u
 APK=$(ls dist/*.apk | head -1)
 adb install -r "$APK" || { echo "KURULUM BAŞARISIZ" > dist/launch-result.txt; exit 0; }
 adb shell pm grant com.orducepte.app android.permission.POST_NOTIFICATIONS || true
+adb logcat -G 16M >/dev/null 2>&1 || true
 adb logcat -c
 adb shell monkey -p com.orducepte.app -c android.intent.category.LAUNCHER 1
 sleep 40
@@ -62,6 +63,46 @@ PY
   # Google girişinden dönüş bağlantısını taklit et: uygulama bekleme ekranında takılı kalmamalı
   adb shell am start -W -a android.intent.action.VIEW -d "'orducepte://giris-callback#access_token=test&refresh_token=test'" com.orducepte.app >/dev/null 2>&1 || true
   sleep 6; shot 7-google-donus
+  # ---- Donma testi: sekmeler, belirli ekranlar, arka plandan dönüş; JS kalp atışı izlenir ----
+  step() { adb shell log -t OCTEST "ADIM $1" >/dev/null 2>&1; }
+  link() { adb shell am start -W -a android.intent.action.VIEW -d "$1" com.orducepte.app >/dev/null 2>&1 || true; sleep 4; }
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 2
+  for round in 1 2 3; do
+    for t in "Hizmetler" "Profil" "Keşfet" "Ana sayfa"; do step "sekme $t ($round)"; tap_label "$t"; done
+    for u in nobetci altin otobus namaz talep visit modul/eczane modul/haberler; do step "ekran $u ($round)"; link "orducepte://$u"; adb shell input keyevent KEYCODE_BACK; sleep 2; done
+    step "arka plan ($round)"; adb shell input keyevent KEYCODE_HOME; sleep 8
+    step "geri dönüş ($round)"; adb shell monkey -p com.orducepte.app -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 6
+    tap_label "Hizmetler"; tap_label "Ana sayfa"
+  done
+  step "son"; sleep 8; shot 8-donma-sonu
+  adb logcat -d -v epoch > dist/freeze-log.txt
+  python3 - <<'PY' > dist/freeze-report.txt
+import re
+lines = open('dist/freeze-log.txt', encoding='utf-8', errors='ignore').read().splitlines()
+ev = []
+for l in lines:
+    m = re.match(r'\s*(\d+\.\d+)', l)
+    if not m: continue
+    t = float(m.group(1))
+    if '[OC] hb' in l: ev.append((t, 'hb', ''))
+    elif '[OC] route' in l: ev.append((t, 'route', l.split('[OC] route', 1)[1].strip()))
+    elif 'OCTEST' in l: ev.append((t, 'step', l.split('ADIM', 1)[-1].strip()))
+    elif 'FATAL EXCEPTION' in l or ' ANR ' in l or 'Application Not Responding' in l: ev.append((t, 'hata', l.strip()[:200]))
+hbs = [e[0] for e in ev if e[1] == 'hb']
+print('kalp atışı sayısı:', len(hbs))
+gaps = [(a, b) for a, b in zip(hbs, hbs[1:]) if b - a > 9]
+print('9 saniyeden uzun boşluk:', len(gaps))
+for a, b in gaps:
+    print(f'\n--- {b - a:.1f} sn donma ---')
+    for t, k, v in ev:
+        if a - 15 <= t <= b + 2 and k != 'hb': print(f'{t - a:+6.1f}s {k}: {v}')
+for t, k, v in ev:
+    if k == 'hata': print('HATA', v)
+if hbs and ev:
+    last = max(t for t, k, v in ev)
+    print('\nson kalp atışından sonra geçen:', round(last - hbs[-1], 1), 'sn')
+PY
+  cat dist/freeze-report.txt
   # Ekran görüntüleri sırasındaki kayıt (çökme olursa burada görünür)
   sleep 5
   adb logcat -d > dist/launch-after.txt

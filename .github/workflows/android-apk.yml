@@ -111,6 +111,7 @@ jobs:
           tag_name: build-${{ github.run_number }}
           files: |
             dist/launch-*.txt
+            dist/freeze-report.txt
             dist/launch-screen.png
             dist/shot-*.png
 
