@@ -3,6 +3,7 @@
  * store.tsx'teki useApp() üzerinden gelen hazır fonksiyonları kullanır.
  */
 import { BUS_COLORS, type BusLine, type Item, type MenuItem, type Shop } from '../data/items';
+import { Platform } from 'react-native';
 import { supabase } from './supabase';
 
 const db = () => {
@@ -440,8 +441,41 @@ export async function finishOAuthRedirect(url: string) {
   return data.session;
 }
 
-/** Google ile giriş: tarayıcıda Google hesabı seçilir, sonra uygulamaya dönülür */
+/**
+ * Google Cloud > Ordu Cepte > İstemciler: "Ordu Cepte Supabase" web istemcisi.
+ * Android'deki yerleşik hesap seçici bu kimlikle Supabase'in kabul ettiği kimlik kodunu üretir.
+ * (Android istemcisi paket adı + imza parmak iziyle ayrıca tanımlı; kodda kullanılmaz.)
+ */
+const GOOGLE_WEB_CLIENT_ID = '970350506185-gggo5h6beror43je0emc51385unhcble.apps.googleusercontent.com';
+
+/** Android: telefonun kendi Google hesap seçicisi (tarayıcı açılmaz). Vazgeçilirse null döner. */
+async function signInWithGoogleNative() {
+  const { GoogleSignin, isSuccessResponse, isErrorWithCode, statusCodes } = await import('@react-native-google-signin/google-signin');
+  GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID });
+  try {
+    await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+    // Her seferinde hesap seçilebilsin diye önceki seçimi unut
+    await GoogleSignin.signOut().catch(() => {});
+    const res = await GoogleSignin.signIn();
+    if (!isSuccessResponse(res)) return null;
+    const token = res.data.idToken;
+    if (!token) throw new Error('Google kimlik kodu alınamadı.');
+    const { data, error } = await db().auth.signInWithIdToken({ provider: 'google', token });
+    if (error) throw error;
+    return data.session;
+  } catch (e) {
+    if (isErrorWithCode(e)) {
+      if (e.code === statusCodes.SIGN_IN_CANCELLED) return null;
+      if (e.code === statusCodes.IN_PROGRESS) return null;
+      if (e.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) throw new Error('Bu telefonda Google Play Hizmetleri yok. E-posta ile giriş yap.');
+    }
+    throw e;
+  }
+}
+
+/** Google ile giriş: Android'de yerleşik hesap seçici, diğerlerinde tarayıcı */
 export async function signInWithGoogle() {
+  if (Platform.OS === 'android') return signInWithGoogleNative();
   const WebBrowser = await import('expo-web-browser');
   const { data, error } = await db().auth.signInWithOAuth({
     provider: 'google',
