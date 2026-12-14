@@ -71,6 +71,15 @@ export default function MyOrders() {
                 </Text>
                 <Text style={{ color: colors.accent, fontWeight: '800' }}>{tl(item.total)}</Text>
               </View>
+              {backend && (s === 'Hazırlanıyor' || s === 'Yolda') && (
+                <Button
+                  style={{ marginTop: 12 }}
+                  variant="ghost"
+                  icon="map-pin"
+                  label={s === 'Yolda' ? 'Kuryeyi haritada gör' : 'Siparişi takip et'}
+                  onPress={() => router.push(`/siparis-takip/${item.id}` as never)}
+                />
+              )}
             </Card>
           );
         }}

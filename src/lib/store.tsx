@@ -24,6 +24,9 @@ export type Order = {
   status: OrderStatus;
   createdAt: number;
   userId?: string;
+  /** Kurye konumu (yalnızca "Yolda" iken) */
+  courier?: { lat: number; lng: number; at: number };
+  statusAt?: number;
 };
 export type Account = { name: string; type: 'Bireysel' | 'Kurumsal' };
 export type AppShop = Shop & { ownerId?: string };
@@ -130,7 +133,7 @@ type Ctx = {
 
 const AppContext = createContext<Ctx | null>(null);
 
-const fromDbOrder = (o: api.DbOrder): Order => ({
+export const fromDbOrder = (o: api.DbOrder): Order => ({
   id: o.id,
   code: o.code,
   type: o.type,
@@ -144,6 +147,11 @@ const fromDbOrder = (o: api.DbOrder): Order => ({
   status: o.status,
   createdAt: new Date(o.created_at).getTime(),
   userId: o.user_id,
+  courier:
+    o.courier_lat != null && o.courier_lng != null && o.courier_at
+      ? { lat: o.courier_lat, lng: o.courier_lng, at: new Date(o.courier_at).getTime() }
+      : undefined,
+  statusAt: o.status_at ? new Date(o.status_at).getTime() : undefined,
 });
 
 /**

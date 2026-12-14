@@ -1,5 +1,6 @@
 import React from 'react';
 import { Alert, FlatList, RefreshControl, View } from 'react-native';
+import CourierShare from '../components/CourierShare';
 import { Text } from '../components/Text';
 import { Badge, Button, Card, Empty, Screen } from '../components/ui';
 import { tl, useApp, useShopOrders, type OrderStatus } from '../lib/store';
@@ -28,7 +29,7 @@ export default function BusinessPanel() {
   if (myShops.length === 0) {
     return (
       <Screen title="İşletme paneli">
-        <Empty icon="store-off-outline" title="Bağlı işletmen yok" text="İşletmeni Ordu Cepte'ye eklemek için destek@orducepte.com adresine yaz." />
+        <Empty icon="store-off-outline" title="Bağlı işletmen yok" text="İşletmeni Ordu Cepte siparişlerine eklemek için onurbalci52@gmail.com adresine yaz." />
       </Screen>
     );
   }
@@ -78,6 +79,7 @@ export default function BusinessPanel() {
               <Text style={{ color: colors.text, marginTop: 10 }}>📍 {item.address}</Text>
               {item.note && <Text style={{ color: colors.textDim, marginTop: 4 }}>📝 {item.note}</Text>}
               <Text style={{ color: colors.accent, fontWeight: '800', marginTop: 8 }}>{tl(item.total)} · kapıda ödeme</Text>
+              {item.status === 'Yolda' && <CourierShare orderId={item.id} />}
               {next && (
                 <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
                   <Button style={{ flex: 1 }} label={next === 'Yolda' ? 'Yola çıktı' : 'Teslim edildi'} icon="check" onPress={() => change(item.id, next)} />

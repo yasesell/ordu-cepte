@@ -426,3 +426,38 @@ create trigger reviews_refresh_rating after insert or update or delete on public
 
 -- Örnek verideki uydurma puanları sıfırla: puan artık yalnızca gerçek yorumlardan gelir
 update public.shops set rating = 0 where rating_count = 0;
+
+-- ---------- Sipariş ve kurye takibi ----------
+alter table public.orders add column if not exists courier_lat double precision;
+alter table public.orders add column if not exists courier_lng double precision;
+alter table public.orders add column if not exists courier_at timestamptz;
+alter table public.orders add column if not exists status_at timestamptz;
+
+-- İşletme sahibi, "Yolda" olan siparişin kurye konumunu günceller
+create or replace function public.update_courier_location(p_order uuid, p_lat double precision, p_lng double precision)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if p_lat not between 40 and 42 or p_lng not between 36 and 39 then raise exception 'Konum Ordu dışında'; end if;
+  update orders o set courier_lat = p_lat, courier_lng = p_lng, courier_at = now()
+  from shops s
+  where o.id = p_order and s.id = o.shop_id and s.owner_id = auth.uid() and o.status = 'Yolda';
+  if not found then raise exception 'Bu sipariş için konum paylaşılamaz'; end if;
+end $$;
+revoke all on function public.update_courier_location(uuid, double precision, double precision) from public, anon;
+grant execute on function public.update_courier_location(uuid, double precision, double precision) to authenticated;
+
+-- Durum değişince zamanı tut; teslim edilince ya da iptalde konumu sil (gizlilik)
+create or replace function private.order_status_time()
+returns trigger language plpgsql security definer set search_path = public, private as $$
+begin
+  if new.status is distinct from old.status then
+    new.status_at := now();
+    if new.status <> 'Yolda' then
+      new.courier_lat := null; new.courier_lng := null; new.courier_at := null;
+    end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists order_status_time on public.orders;
+create trigger order_status_time before update of status on public.orders
+  for each row execute function private.order_status_time();

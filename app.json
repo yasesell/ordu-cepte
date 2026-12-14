@@ -82,7 +82,15 @@
           "delayAppMeasurementInit": true
         }
       ],
-      "expo-iap"
+      "expo-iap",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Ordu Cepte, siparişi teslim ederken konumunu müşteriyle paylaşmak ve haritada yakınındaki yerleri göstermek için konumunu kullanır.",
+          "isAndroidBackgroundLocationEnabled": false,
+          "isIosBackgroundLocationEnabled": false
+        }
+      ]
     ],
     "scheme": "orducepte",
     "backgroundColor": "#10243A",

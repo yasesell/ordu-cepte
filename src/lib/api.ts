@@ -67,6 +67,10 @@ export type DbOrder = {
   created_at: string;
   user_id: string;
   items: { name: string; price: number; qty: number }[];
+  courier_lat?: number | null;
+  courier_lng?: number | null;
+  courier_at?: string | null;
+  status_at?: string | null;
 };
 
 export type Conversation = {
@@ -294,6 +298,18 @@ export async function placeOrderRpc(shopId: string, lines: { id: string; qty: nu
   });
   if (error) throw error;
   return data as { id: string; code: string; total: number };
+}
+
+export async function fetchOrder(id: string): Promise<DbOrder | null> {
+  const { data, error } = await db().from('orders').select(ORDER_SELECT).eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data ? mapOrder(data as OrderRow) : null;
+}
+
+/** İşletme sahibi, yoldaki siparişin kurye konumunu paylaşır */
+export async function shareCourierLocation(orderId: string, lat: number, lng: number) {
+  const { error } = await db().rpc('update_courier_location', { p_order: orderId, p_lat: lat, p_lng: lng });
+  if (error) throw error;
 }
 
 export async function updateOrderStatus(orderId: string, status: DbOrder['status']) {
