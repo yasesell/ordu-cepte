@@ -9,6 +9,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { Text } from '../components/Text';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as api from '../lib/api';
+import { loadPrayerReminder, reschedulePrayerReminders } from '../lib/prayer';
 import { startPremium, usePremium } from '../lib/premium';
 import { usePushNotifications } from '../lib/push';
 import { AppProvider, useApp } from '../lib/store';
@@ -18,6 +19,10 @@ function Root() {
   usePushNotifications({ enabled: backend && notificationsOn, ready, userId: user?.id });
   React.useEffect(() => {
     void startPremium();
+    // Namaz hatırlatıcılarını önümüzdeki 7 gün için yenile
+    void loadPrayerReminder()
+      .then((s) => (s.enabled.length ? reschedulePrayerReminders(s) : 0))
+      .catch(() => {});
   }, []);
   // Google girişinden dönen bağlantıyı (fragment dahil, ham haliyle) yakala ve oturumu kur
   React.useEffect(() => {

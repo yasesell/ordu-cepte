@@ -1,8 +1,10 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import * as Notifications from 'expo-notifications';
 import React, { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../components/Text';
-import { Card, Screen } from '../components/ui';
+import { Card, Chip, Screen, SectionTitle } from '../components/ui';
+import { savePrayerReminder, usePrayerReminder, type PrayerKey } from '../lib/prayer';
 import { ORDU_CENTER } from '../data/items';
 import { useApp } from '../lib/store';
 
@@ -20,7 +22,25 @@ const FALLBACK: Record<string, string> = { Fajr: '06:05', Sunrise: '07:38', Dhuh
 
 export default function Prayer() {
   const { colors } = useApp();
+  const reminder = usePrayerReminder();
   const [times, setTimes] = useState(FALLBACK);
+
+  const ensurePermission = async () => {
+    let { status } = await Notifications.getPermissionsAsync();
+    if (status !== 'granted') status = (await Notifications.requestPermissionsAsync()).status;
+    if (status !== 'granted') Alert.alert('Bildirim izni gerekli', 'Hatırlatıcı için telefon ayarlarından Ordu Cepte bildirimlerine izin ver.');
+    return status === 'granted';
+  };
+  const apply = async (next: { enabled: PrayerKey[]; before: number }) => {
+    if (next.enabled.length && !(await ensurePermission())) return;
+    try {
+      await savePrayerReminder(next);
+    } catch {
+      Alert.alert('Hatırlatıcı kurulamadı', 'İnternet bağlantını kontrol edip tekrar dene.');
+    }
+  };
+  const toggleReminder = (k: PrayerKey) =>
+    apply({ ...reminder, enabled: reminder.enabled.includes(k) ? reminder.enabled.filter((x) => x !== k) : [...reminder.enabled, k] });
   const [live, setLive] = useState(false);
   const now = new Date();
 
@@ -67,10 +87,35 @@ export default function Prayer() {
               <View key={k} style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border }, active && { backgroundColor: colors.accentSoft }]}>
                 <Text style={{ color: colors.text, fontSize: 17, fontWeight: active ? '800' : '500', flex: 1 }}>{label}</Text>
                 <Text style={{ color: active ? colors.accent : colors.text, fontSize: 18, fontWeight: '800' }}>{times[k].slice(0, 5)}</Text>
+                <Pressable
+                  onPress={() => toggleReminder(k as PrayerKey)}
+                  hitSlop={10}
+                  style={{ marginLeft: 14 }}
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: reminder.enabled.includes(k as PrayerKey) }}
+                  accessibilityLabel={`${label} hatırlatıcısı`}
+                >
+                  <MaterialCommunityIcons
+                    name={reminder.enabled.includes(k as PrayerKey) ? 'bell-ring' : 'bell-outline'}
+                    size={22}
+                    color={reminder.enabled.includes(k as PrayerKey) ? colors.accent : colors.textFaint}
+                  />
+                </Pressable>
               </View>
             );
           })}
         </Card>
+        <SectionTitle>Hatırlatıcı</SectionTitle>
+        <Text style={{ color: colors.textDim, marginBottom: 10, lineHeight: 20 }}>
+          {reminder.enabled.length
+            ? 'Zil simgesi açık vakitlerde telefonuna bildirim gelir. İnternet olmasa da çalışır.'
+            : 'Bir vaktin yanındaki zil simgesine dokun; o vakitte telefonuna bildirim gelsin.'}
+        </Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {[0, 10, 15, 30].map((m) => (
+            <Chip key={m} label={m ? `${m} dk önce` : 'Vaktinde'} active={reminder.before === m} onPress={() => apply({ ...reminder, before: m })} />
+          ))}
+        </View>
         {!live && <Text style={{ color: colors.textFaint, marginTop: 12, textAlign: 'center' }}>Çevrimdışı: yaklaşık vakitler gösteriliyor.</Text>}
       </ScrollView>
     </Screen>

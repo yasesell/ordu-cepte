@@ -461,3 +461,36 @@ end $$;
 drop trigger if exists order_status_time on public.orders;
 create trigger order_status_time before update of status on public.orders
   for each row execute function private.order_status_time();
+
+-- ---------- Hava uyarıları ----------
+create table if not exists public.weather_alert_log (
+  day date not null,
+  kind text not null,
+  created_at timestamptz not null default now(),
+  primary key (day, kind)
+);
+alter table public.weather_alert_log enable row level security;
+revoke all on public.weather_alert_log from anon, authenticated;
+
+insert into private.app_config (key, value)
+values ('weather_function_url', 'https://qmvcpwjjvdkmkndyyitt.supabase.co/functions/v1/weather-alerts')
+on conflict (key) do update set value = excluded.value;
+
+create or replace function private.run_weather_alerts() returns void
+language plpgsql security definer set search_path = public, private as $$
+begin
+  perform net.http_post(
+    url := (select value from private.app_config where key = 'weather_function_url'),
+    body := '{}'::jsonb,
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-hook-secret', (select value from private.app_config where key = 'push_hook_secret')),
+    timeout_milliseconds := 30000
+  );
+end $$;
+
+do $$ begin
+  create extension if not exists pg_cron;
+  perform cron.unschedule('ordu-weather-alerts') where exists (select 1 from cron.job where jobname = 'ordu-weather-alerts');
+  perform cron.schedule('ordu-weather-alerts', '7 * * * *', 'select private.run_weather_alerts()');
+exception when others then
+  raise notice 'pg_cron kurulamadı, hava uyarıları otomatik çalışmayacak: %', sqlerrm;
+end $$;

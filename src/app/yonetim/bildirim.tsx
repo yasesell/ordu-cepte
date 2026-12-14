@@ -7,16 +7,18 @@ import { Button, Card, Chip, Field, Screen, SectionTitle } from '../../component
 import type { IconName } from '../../data/modules';
 import { MODULES, moduleHref } from '../../data/modules';
 import * as api from '../../lib/api';
+import { DISTRICTS } from '../../lib/prefs';
 import { useApp } from '../../lib/store';
 import { errorText } from '../../lib/supabase';
 
-const TYPES: { label: string; icon: IconName; color: string }[] = [
-  { label: 'Duyuru', icon: 'bullhorn-outline', color: '#5AB4F0' },
-  { label: 'Acil', icon: 'alert-octagon-outline', color: '#E5484D' },
-  { label: 'Kan çağrısı', icon: 'water-outline', color: '#E5484D' },
-  { label: 'Kesinti', icon: 'flash-off', color: '#F2C94C' },
-  { label: 'Kampanya', icon: 'sale', color: '#F27A8A' },
-  { label: 'Etkinlik', icon: 'calendar-month-outline', color: '#E08CE8' },
+const TYPES: { label: string; icon: IconName; color: string; category: api.NotificationCategory }[] = [
+  { label: 'Duyuru', icon: 'bullhorn-outline', color: '#5AB4F0', category: 'duyuru' },
+  { label: 'Acil', icon: 'alert-octagon-outline', color: '#E5484D', category: 'duyuru' },
+  { label: 'Kan çağrısı', icon: 'water-outline', color: '#E5484D', category: 'duyuru' },
+  { label: 'Hava uyarısı', icon: 'weather-lightning-rainy', color: '#E9B44C', category: 'hava' },
+  { label: 'Haber', icon: 'newspaper-variant-outline', color: '#4F78C8', category: 'haber' },
+  { label: 'Kampanya', icon: 'sale', color: '#F27A8A', category: 'duyuru' },
+  { label: 'Etkinlik', icon: 'calendar-month-outline', color: '#E08CE8', category: 'etkinlik' },
 ];
 
 const LINKS = [{ label: 'Bağlantı yok', href: '' }, ...MODULES.map((m) => ({ label: m.name, href: moduleHref(m) }))];
@@ -35,10 +37,11 @@ function Composer() {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [link, setLink] = useState('');
+  const [district, setDistrict] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const send = () =>
-    Alert.alert('Bildirimi gönder', `"${title.trim()}" tüm kullanıcıların zil ekranına gönderilecek.`, [
+    Alert.alert('Bildirimi gönder', `"${title.trim()}" ${district ? `${district} ilçesini seçmiş ya da ilçe seçmemiş` : 'tüm'} kullanıcılara gönderilecek. "${type.label}" bildirimlerini kapatanlara gitmez.`, [
       { text: 'Vazgeç', style: 'cancel' },
       {
         text: 'Gönder',
@@ -46,7 +49,10 @@ function Composer() {
           if (!user) return;
           setBusy(true);
           try {
-            await api.sendNotification({ title: title.trim(), body: body.trim(), icon: type.icon, color: type.color, link }, user.id);
+            await api.sendNotification(
+              { title: title.trim(), body: body.trim(), icon: type.icon, color: type.color, link, category: type.category, district },
+              user.id,
+            );
             setTitle('');
             setBody('');
             setLink('');
@@ -94,6 +100,14 @@ function Composer() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 14 }}>
             {LINKS.map((l) => (
               <Chip key={l.label} label={l.label} active={l.href === link} onPress={() => setLink(l.href)} />
+            ))}
+          </ScrollView>
+
+          <Text style={{ color: colors.textDim, fontSize: 13, marginBottom: 6, fontWeight: '600' }}>Kime</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 14 }}>
+            <Chip label="Tüm Ordu" active={!district} onPress={() => setDistrict(null)} />
+            {DISTRICTS.map((d) => (
+              <Chip key={d} label={d} active={district === d} onPress={() => setDistrict(d)} />
             ))}
           </ScrollView>
 
