@@ -70,11 +70,25 @@ export default function Login() {
       }
     });
 
+  // Google dönüşü uygulamaya ayrı bir bağlantı olarak da gelebilir; oturum hangi yoldan kurulursa kurulsun ekranı kapat
+  const googlePending = React.useRef(false);
+  useEffect(() => {
+    if (user && googlePending.current) {
+      googlePending.current = false;
+      if (router.canGoBack()) router.back();
+      else router.replace('/');
+    }
+  }, [user]);
+
   const google = () =>
     run(async () => {
-      const session = await api.signInWithGoogle();
-      if (!session) return; // vazgeçildi
-      router.back();
+      googlePending.current = true;
+      try {
+        await api.signInWithGoogle();
+      } catch (e) {
+        googlePending.current = false;
+        throw e;
+      }
     });
 
   const saveName = () =>

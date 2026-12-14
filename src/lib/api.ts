@@ -390,10 +390,10 @@ export async function signInWithGoogle() {
   });
   if (error) throw error;
   const res = await WebBrowser.openAuthSessionAsync(data.url, GOOGLE_REDIRECT);
-  if (res.type !== 'success') return null; // kullanıcı vazgeçti
-  const session = await finishOAuthRedirect(res.url);
-  if (!session) throw new Error('Google girişi tamamlanamadı. Biraz sonra tekrar dene.');
-  return session;
+  // Başarılıysa oturumu burada kur; değilse dönüş bağlantısı (+native-intent) kurmuş olabilir
+  if (res.type === 'success') return finishOAuthRedirect(res.url);
+  const { data: cur } = await db().auth.getSession();
+  return cur.session;
 }
 
 // ---------- Bildirimler ----------

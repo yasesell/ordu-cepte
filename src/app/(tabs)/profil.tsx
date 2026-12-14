@@ -18,7 +18,7 @@ export default function Profile() {
           <Card style={{ padding: 22, alignItems: 'center' }}>
             <Text style={{ color: colors.text, fontSize: 20, fontWeight: '800' }}>Ordu Cepte'ye katıl</Text>
             <Text style={{ color: colors.textDim, textAlign: 'center', marginTop: 6, marginBottom: 16 }}>
-              İlan vermek, sipariş takibi ve mesajlaşma için e-postanla giriş yap.
+              İlan vermek, sipariş takibi ve mesajlaşma için Google hesabınla ya da e-postanla giriş yap.
             </Text>
             <Button label="Giriş yap" icon="log-in" style={{ alignSelf: 'stretch' }} onPress={() => router.push('/giris')} />
           </Card>

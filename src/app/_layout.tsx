@@ -1,3 +1,4 @@
+import * as Linking from 'expo-linking';
 import { BricolageGrotesque_600SemiBold, BricolageGrotesque_700Bold, BricolageGrotesque_800ExtraBold } from '@expo-google-fonts/bricolage-grotesque';
 import { Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold, Figtree_800ExtraBold } from '@expo-google-fonts/figtree';
 import { useFonts } from 'expo-font';
@@ -7,6 +8,7 @@ import React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Text } from '../components/Text';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import * as api from '../lib/api';
 import { startPremium, usePremium } from '../lib/premium';
 import { usePushNotifications } from '../lib/push';
 import { AppProvider, useApp } from '../lib/store';
@@ -16,6 +18,15 @@ function Root() {
   usePushNotifications({ enabled: backend && notificationsOn, ready, userId: user?.id });
   React.useEffect(() => {
     void startPremium();
+  }, []);
+  // Google girişinden dönen bağlantıyı (fragment dahil, ham haliyle) yakala ve oturumu kur
+  React.useEffect(() => {
+    const handle = (url: string | null) => {
+      if (url && url.includes('access_token')) api.finishOAuthRedirect(url).catch(() => {});
+    };
+    Linking.getInitialURL().then(handle).catch(() => {});
+    const sub = Linking.addEventListener('url', ({ url }) => handle(url));
+    return () => sub.remove();
   }, []);
   // Kurumsal üyelik doğrulanınca profili yenile
   const { corporateVersion } = usePremium();
