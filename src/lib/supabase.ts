@@ -40,6 +40,8 @@ export function errorText(e: unknown): string {
   const msg = (e as { message?: string })?.message ?? String(e);
   if (/network|fetch/i.test(msg)) return 'İnternet bağlantını kontrol et.';
   if (/rate limit|too many/i.test(msg)) return 'Çok fazla deneme yaptın, biraz sonra tekrar dene.';
+  // Google kimlik kodu (id_token) hataları: ayrıntıyı göster ki sorun bulunabilsin
+  if (/id_token|id token|audience|nonce|DEVELOPER_ERROR|^10:|\b10\b.*google/i.test(msg)) return `Google girişi başarısız: ${msg}`;
   if (/expired|invalid.*(otp|token)/i.test(msg)) return 'Kod hatalı veya süresi dolmuş.';
   if (/provider is not enabled|unsupported provider/i.test(msg)) return 'Google ile giriş henüz açılmadı. Şimdilik e-posta ile giriş yap.';
   if (/row-level security/i.test(msg)) return 'Bu işlem için yetkin yok.';

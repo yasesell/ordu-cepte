@@ -84,7 +84,15 @@ export default function Login() {
     run(async () => {
       googlePending.current = true;
       try {
-        await api.signInWithGoogle();
+        const session = await api.signInWithGoogle();
+        if (session) {
+          googlePending.current = false;
+          if (router.canGoBack()) router.back();
+          else router.replace('/');
+        } else if (Platform.OS === 'android') {
+          googlePending.current = false;
+          throw new Error('Google girişi tamamlanmadı. Hesap seçilmeden pencere kapandı; tekrar dene.');
+        }
       } catch (e) {
         googlePending.current = false;
         throw e;
