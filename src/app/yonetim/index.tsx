@@ -56,7 +56,8 @@ function Dashboard() {
 
         <SectionTitle>İletişim</SectionTitle>
         <Card>
-          <Row icon="bullhorn-outline" color="#5AB4F0" title="Bildirim gönder" subtitle="Tüm kullanıcıların zil ekranına düşer" onPress={() => router.push('/yonetim/bildirim')} last />
+          <Row icon="bullhorn-outline" color="#5AB4F0" title="Bildirim gönder" subtitle="Tüm kullanıcıların zil ekranına düşer" onPress={() => router.push('/yonetim/bildirim')} />
+          <Row icon="clipboard-text-outline" color="#E9B44C" title="Vatandaş talepleri" subtitle="Yol, çöp, aydınlatma şikâyetleri" onPress={() => router.push('/yonetim/talepler' as never)} last />
         </Card>
 
         <SectionTitle>İçerik</SectionTitle>

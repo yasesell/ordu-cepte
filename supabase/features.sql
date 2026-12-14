@@ -494,3 +494,69 @@ do $$ begin
 exception when others then
   raise notice 'pg_cron kurulamadı, hava uyarıları otomatik çalışmayacak: %', sqlerrm;
 end $$;
+
+-- ---------- Şehir talepleri ve şikâyetler ----------
+create table if not exists public.city_reports (
+  id uuid primary key default gen_random_uuid(),
+  code text not null default upper(substr(md5(gen_random_uuid()::text), 1, 6)),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  category text not null check (category in ('Yol ve kaldırım', 'Çöp ve temizlik', 'Aydınlatma', 'Su ve kanalizasyon', 'Park ve yeşil alan', 'Gürültü', 'Diğer')),
+  description text not null check (char_length(description) between 10 and 1500),
+  images text[] not null default '{}' check (cardinality(images) <= 3),
+  lat double precision,
+  lng double precision,
+  address text check (char_length(address) <= 200),
+  district text,
+  status text not null default 'Alındı' check (status in ('Alındı', 'İnceleniyor', 'Belediyeye iletildi', 'Çözüldü', 'Reddedildi')),
+  admin_note text check (char_length(admin_note) <= 500),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists city_reports_user_idx on public.city_reports (user_id, created_at desc);
+create index if not exists city_reports_status_idx on public.city_reports (status, created_at desc);
+alter table public.city_reports enable row level security;
+
+drop policy if exists "reports read own or admin" on public.city_reports;
+create policy "reports read own or admin" on public.city_reports for select to authenticated using (user_id = auth.uid() or public.is_admin());
+drop policy if exists "reports insert own" on public.city_reports;
+create policy "reports insert own" on public.city_reports for insert to authenticated with check (user_id = auth.uid() and status = 'Alındı' and admin_note is null);
+drop policy if exists "reports admin update" on public.city_reports;
+create policy "reports admin update" on public.city_reports for update to authenticated using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "reports delete own or admin" on public.city_reports;
+create policy "reports delete own or admin" on public.city_reports for delete to authenticated using (user_id = auth.uid() or public.is_admin());
+grant select, insert, delete on public.city_reports to authenticated;
+grant update (status, admin_note, updated_at) on public.city_reports to authenticated;
+
+-- Fotoğraflar yalnızca bizim depomuzdan; günde en fazla 5 talep
+create or replace function private.city_report_guard()
+returns trigger language plpgsql security definer set search_path = public, private as $$
+declare v_prefix text := (select value from private.app_config where key = 'storage_public_prefix');
+begin
+  if exists (select 1 from unnest(new.images) u where v_prefix is null or left(u, char_length(v_prefix)) <> v_prefix) then
+    raise exception 'Fotoğraflar yalnızca uygulama içinden yüklenebilir';
+  end if;
+  if (select count(*) from city_reports where user_id = new.user_id and created_at > now() - interval '1 day') >= 5 then
+    raise exception 'Bir günde en fazla 5 talep gönderebilirsin';
+  end if;
+  return new;
+end $$;
+drop trigger if exists city_report_guard on public.city_reports;
+create trigger city_report_guard before insert on public.city_reports
+  for each row execute function private.city_report_guard();
+
+-- Durum değişince talep sahibine bildirim
+create or replace function private.on_city_report_status()
+returns trigger language plpgsql security definer set search_path = public, private as $$
+begin
+  if new.status is distinct from old.status then
+    new.updated_at := now();
+    perform private.send_push(
+      'Talebin: ' || new.status,
+      '#' || new.code || ' · ' || new.category || coalesce(' · ' || left(new.admin_note, 100), ''),
+      '/talep', array[new.user_id], null);
+  end if;
+  return new;
+end $$;
+drop trigger if exists city_report_status on public.city_reports;
+create trigger city_report_status before update of status on public.city_reports
+  for each row execute function private.on_city_report_status();

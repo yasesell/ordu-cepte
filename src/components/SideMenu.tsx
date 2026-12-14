@@ -100,6 +100,7 @@ export default function SideMenu({ visible, onClose }: { visible: boolean; onClo
           )}
 
           <Card style={{ marginTop: 14 }}>
+            <Row icon="clipboard-text-outline" color="#E9B44C" title="Talep ve şikâyet" subtitle="Yol, çöp, aydınlatma… fotoğraflı bildir" onPress={() => go('/talep')} />
             <Row icon="earth" color="#3D8BD0" title="Visit Ordu (English)" subtitle="Tourist guide in English" onPress={() => go('/visit')} last />
           </Card>
 

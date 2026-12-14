@@ -812,3 +812,51 @@ export async function deleteReview(id: string) {
   const { error } = await db().from('reviews').delete().eq('id', id);
   if (error) throw error;
 }
+
+// ---------- Şehir talepleri ----------
+export const REPORT_CATEGORIES = ['Yol ve kaldırım', 'Çöp ve temizlik', 'Aydınlatma', 'Su ve kanalizasyon', 'Park ve yeşil alan', 'Gürültü', 'Diğer'] as const;
+export const REPORT_STATUSES = ['Alındı', 'İnceleniyor', 'Belediyeye iletildi', 'Çözüldü', 'Reddedildi'] as const;
+export type CityReport = {
+  id: string;
+  code: string;
+  user_id: string;
+  category: (typeof REPORT_CATEGORIES)[number];
+  description: string;
+  images: string[];
+  lat: number | null;
+  lng: number | null;
+  address: string | null;
+  district: string | null;
+  status: (typeof REPORT_STATUSES)[number];
+  admin_note: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+/** Kullanıcıya kendi talepleri, yöneticiye hepsi döner (RLS) */
+export async function fetchCityReports(onlyMine?: string): Promise<CityReport[]> {
+  let q = db().from('city_reports').select('*').order('created_at', { ascending: false }).limit(200);
+  if (onlyMine) q = q.eq('user_id', onlyMine);
+  const { data, error } = await q;
+  if (error) throw error;
+  return data as CityReport[];
+}
+
+export async function createCityReport(
+  userId: string,
+  r: Pick<CityReport, 'category' | 'description' | 'images' | 'lat' | 'lng' | 'address' | 'district'>,
+): Promise<CityReport> {
+  const { data, error } = await db().from('city_reports').insert({ ...r, user_id: userId }).select().single();
+  if (error) throw error;
+  return data as CityReport;
+}
+
+export async function deleteCityReport(id: string) {
+  const { error } = await db().from('city_reports').delete().eq('id', id);
+  if (error) throw error;
+}
+
+export async function adminUpdateCityReport(id: string, status: CityReport['status'], note: string | null) {
+  const { error } = await db().from('city_reports').update({ status, admin_note: note, updated_at: new Date().toISOString() }).eq('id', id);
+  if (error) throw error;
+}
