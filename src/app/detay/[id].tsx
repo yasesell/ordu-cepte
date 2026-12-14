@@ -10,7 +10,7 @@ import MapView, { Marker } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Badge, Button, Card, Empty, IconButton, Screen } from '../../components/ui';
 import { getModule } from '../../data/modules';
-import { callPhone, openDirections, shareText } from '../../lib/actions';
+import { addToCalendar, callPhone, openDirections, shareText } from '../../lib/actions';
 import * as api from '../../lib/api';
 import { useApp, useItem } from '../../lib/store';
 import { errorText } from '../../lib/supabase';
@@ -102,7 +102,30 @@ export default function Detail() {
           <Action icon={fav ? 'heart' : 'heart'} label={fav ? 'Favoride' : 'Favori'} onPress={() => toggleFavorite(item.id)} />
         </View>
 
-        {item.externalUrl && (
+        {item.moduleId === 'etkinlik' && item.startsAt && item.startsAt > Date.now() - 3 * 3600e3 && (
+          <View style={{ flexDirection: 'row', gap: 10, marginBottom: 14 }}>
+            <Button
+              style={{ flex: 1 }}
+              variant="ghost"
+              icon="calendar"
+              label="Takvime ekle"
+              onPress={() =>
+                addToCalendar({
+                  title: item.title,
+                  startsAt: item.startsAt!,
+                  endsAt: item.endsAt,
+                  location: item.address ?? item.subtitle,
+                  details: item.body,
+                }).catch(() => Alert.alert('Takvim açılamadı', 'Telefonunda bir takvim uygulaması bulunamadı.'))
+              }
+            />
+            {item.externalUrl && (
+              <Button style={{ flex: 1 }} icon="tag" label="Bilet al" onPress={() => Linking.openURL(item.externalUrl!)} />
+            )}
+          </View>
+        )}
+
+        {item.externalUrl && item.moduleId !== 'etkinlik' && (
           <Button
             style={{ marginBottom: 14 }}
             label={item.source ? `Haberin tamamı: ${item.source}` : 'Kaynağında oku'}

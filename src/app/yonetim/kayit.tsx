@@ -78,6 +78,7 @@ function Form() {
     starts: fmtTrDate(existing?.startsAt),
     ends: fmtTrDate(existing?.endsAt),
     neighborhoods: (existing?.neighborhoods ?? []).join(', '),
+    external_url: existing?.externalUrl ?? '',
   });
   const [district, setDistrict] = useState<string | null>(existing?.district ?? null);
   const timed = TIMED.includes(moduleId);
@@ -106,7 +107,9 @@ function Form() {
   const lngOk = !f.lng || num(f.lng) !== null;
   const startsOk = !f.starts.trim() || parseTrDate(f.starts) !== null;
   const endsOk = !f.ends.trim() || parseTrDate(f.ends) !== null;
+  const urlOk = !f.external_url.trim() || /^https?:\/\/\S+\.\S+/.test(f.external_url.trim());
   const valid =
+    urlOk &&
     f.title.trim().length >= 3 && latOk && lngOk && (!f.lat === !f.lng) && startsOk && endsOk && (!isOutage || !!district);
 
   const [notify, setNotify] = useState(false);
@@ -152,6 +155,7 @@ function Form() {
                 neighborhoods: f.neighborhoods.split(',').map((x) => x.trim()).filter(Boolean),
               }
             : {}),
+          ...(moduleId === 'etkinlik' ? { external_url: f.external_url.trim() || null } : {}),
         },
         existing?.id,
       );
@@ -263,12 +267,24 @@ function Form() {
                   <Chip key={d} label={d} active={district === d} onPress={() => setDistrict(district === d ? null : d)} />
                 ))}
               </View>
-              <Field
-                label="Etkilenen mahalleler (virgülle ayır)"
-                value={f.neighborhoods}
-                onChangeText={set('neighborhoods')}
-                placeholder="Örn. Akyazı, Şarkiye, Bucak"
-              />
+              {moduleId === 'etkinlik' && (
+                <Field
+                  label="Bilet ya da detay bağlantısı (isteğe bağlı)"
+                  value={f.external_url}
+                  onChangeText={set('external_url')}
+                  autoCapitalize="none"
+                  keyboardType="url"
+                  placeholder="https://…"
+                />
+              )}
+              {isOutage && (
+                <Field
+                  label="Etkilenen mahalleler (virgülle ayır)"
+                  value={f.neighborhoods}
+                  onChangeText={set('neighborhoods')}
+                  placeholder="Örn. Akyazı, Şarkiye, Bucak"
+                />
+              )}
             </>
           )}
 
