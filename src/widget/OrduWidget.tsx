@@ -39,7 +39,7 @@ export function OrduWidget({ data }: { data: WidgetData }) {
 
       <FlexWidget
         clickAction="OPEN_URI"
-        clickActionData={{ uri: 'orducepte://modul/eczane' }}
+        clickActionData={{ uri: 'orducepte://nobetci' }}
         style={{ flexDirection: 'column', width: 'match_parent' }}
       >
         <TextWidget text="Nöbetçi eczane" style={{ fontSize: 12, color: SOFT }} />

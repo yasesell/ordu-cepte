@@ -124,7 +124,7 @@ export default function Home() {
           <View style={{ flexDirection: 'row', gap: 12 }}>
             {onDuty && (
               <Pressable
-                onPress={() => router.push(`/detay/${onDuty.id}` as never)}
+                onPress={() => router.push((onDuty.id.startsWith('nobet-') ? '/nobetci' : `/detay/${onDuty.id}`) as never)}
                 style={[styles.nowCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
               >
                 <View style={styles.nowHead}>

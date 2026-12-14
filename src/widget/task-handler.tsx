@@ -2,6 +2,8 @@ import React from 'react';
 import type { WidgetTaskHandlerProps } from 'react-native-android-widget';
 import { ORDU_CENTER } from '../data/items';
 import { dutyDate } from '../lib/api';
+import { fetchDuty } from '../lib/duty';
+import { loadPrefs } from '../lib/prefs';
 import { supabase } from '../lib/supabase';
 import { OrduWidget, type WidgetData } from './OrduWidget';
 
@@ -53,6 +55,15 @@ async function load(): Promise<WidgetData> {
       })
       .catch(() => {}),
     (async () => {
+      // Önce Eczacı Odası listesi (seçili ilçe), olmazsa yöneticinin girdiği liste
+      try {
+        const { district } = await loadPrefs();
+        const { list } = await fetchDuty(district ?? 'Altınordu');
+        if (list.length) {
+          out.pharmacy = list.slice(0, 3).map((p) => p.name).join(', ');
+          return;
+        }
+      } catch {}
       if (!supabase) return;
       const { data } = await supabase.from('duty_pharmacies').select('listings(title)').eq('duty_date', dutyDate()).limit(3);
       const names = ((data ?? []) as unknown as { listings: { title: string } | null }[]).map((r) => r.listings?.title).filter(Boolean);

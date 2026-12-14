@@ -25,7 +25,7 @@ function answer(q: string, all: Item[], busLines: BusLine[]): Omit<Msg, 'id' | '
 
   if (has('eczane', 'ilaç')) {
     const n = itemsFor('eczane').filter((e) => e.category === 'Nöbetçi');
-    return { text: `Bu gece nöbetçi eczaneler:\n${n.map((e) => `• ${e.title} — ${e.address}`).join('\n')}`, link: { label: 'Eczaneleri gör', href: '/modul/eczane' } };
+    return { text: `Bu gece nöbetçi eczaneler:\n${n.map((e) => `• ${e.title} — ${e.address}`).join('\n')}`, link: { label: 'Nöbetçileri gör', href: '/nobetci' } };
   }
   if (has('kafe', 'kahve', 'cafe')) {
     const k = itemsFor('firmalar').filter((f) => f.category === 'Kafe');

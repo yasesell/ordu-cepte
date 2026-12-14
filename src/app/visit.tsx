@@ -98,7 +98,7 @@ export default function Visit() {
         <Card>
           <Row icon="bed-outline" color="#7A6DE3" title="Hotels and guest houses" subtitle="Listed in Turkish; tap to call or get directions" onPress={() => router.push('/modul/otel' as never)} />
           <Row icon="silverware-fork-knife" color="#E07B39" title="Food delivery" subtitle="Order from local restaurants, pay at the door" onPress={() => router.push('/siparis/sofra' as never)} />
-          <Row icon="pill" color="#E05A6D" title="Pharmacies on duty" subtitle="Open at night and on holidays (Nöbetçi)" onPress={() => router.push('/modul/eczane' as never)} last />
+          <Row icon="pill" color="#E05A6D" title="Pharmacies on duty" subtitle="Open at night and on holidays (Nöbetçi)" onPress={() => router.push('/nobetci' as never)} last />
         </Card>
 
         <SectionTitle>Useful Turkish</SectionTitle>

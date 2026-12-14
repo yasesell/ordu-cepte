@@ -71,6 +71,16 @@ export default function ModuleList() {
                 <Feather name="chevron-right" size={18} color={colors.textDim} />
               </Pressable>
             )}
+            {id === 'eczane' && (
+              <Pressable
+                onPress={() => router.push('/nobetci' as never)}
+                style={[styles.search, { backgroundColor: colors.accentSoft, borderColor: colors.accentSoft, paddingVertical: 12, marginBottom: 12 }]}
+              >
+                <Feather name="moon" size={18} color={colors.accent} />
+                <Text style={{ color: colors.text, flex: 1, fontSize: 14 }}>Bugünün nöbetçi eczaneleri · tüm ilçeler</Text>
+                <Feather name="chevron-right" size={18} color={colors.textDim} />
+              </Pressable>
+            )}
             <View style={[styles.search, { backgroundColor: colors.surface, borderColor: colors.border }]}>
               <Feather name="search" size={18} color={colors.textFaint} />
               <TextInput

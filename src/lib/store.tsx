@@ -5,6 +5,8 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { useColorScheme } from 'react-native';
 import { BUS_LINES, ITEMS, NOTIFICATIONS, SHOPS, type BusLine, type Item, type MenuItem, type Shop } from '../data/items';
 import * as api from './api';
+import { dutyToItems, fetchDuty } from './duty';
+import { usePrefs } from './prefs';
 import { BACKEND_ENABLED, supabase } from './supabase';
 import { dark, light, type Palette } from './theme';
 
@@ -103,6 +105,9 @@ type Ctx = {
   refreshListings: () => Promise<void>;
   /** Otobüs hatları (sunucudan; bağlantı yoksa yerel liste) */
   busLines: BusLine[];
+  /** Nöbetçi eczanelerin gösterildiği ilçe */
+  dutyDistrict: string;
+  refreshDuty: (force?: boolean) => Promise<void>;
   myItems: Item[];
   addMyItem: (it: Omit<Item, 'id' | 'mine' | 'createdAt'>) => Promise<Item>;
   removeMyItem: (id: string) => Promise<void>;
@@ -184,6 +189,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [remoteOrders, setRemoteOrders] = useState<Order[]>([]);
   const [remoteShops, setRemoteShops] = useState<AppShop[]>(BACKEND_ENABLED ? [] : SHOPS);
   const [busLines, setBusLines] = useState<BusLine[]>(BUS_LINES);
+  // Eczacı Odası'nın nöbet listesi (seçili ilçe, yoksa Altınordu)
+  const { district } = usePrefs();
+  const dutyDistrict = district ?? 'Altınordu';
+  const [liveDuty, setLiveDuty] = useState<Item[]>([]);
+  const refreshDuty = useCallback(
+    async (force = false) => {
+      try {
+        const { list } = await fetchDuty(dutyDistrict, force);
+        setLiveDuty(dutyToItems(dutyDistrict, list));
+      } catch {
+        // site açılmazsa kayıtlardaki ya da yöneticinin girdiği nöbet bilgisi kalır
+      }
+    },
+    [dutyDistrict],
+  );
+  useEffect(() => {
+    void refreshDuty();
+    const t = setInterval(() => void refreshDuty(), 30 * 60 * 1000);
+    return () => clearInterval(t);
+  }, [refreshDuty]);
   const [remoteNotifs, setRemoteNotifs] = useState<api.AppNotification[]>([]);
   const userId = session?.user.id;
   const userIdRef = useRef<string | undefined>(undefined);
@@ -298,7 +323,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const backend = BACKEND_ENABLED;
     const user = session ? { id: session.user.id, email: session.user.email } : null;
 
-    const listings = backend ? remoteListings : [...local.myItems, ...ITEMS];
+    const baseListings = backend ? remoteListings : [...local.myItems, ...ITEMS];
+    // Canlı nöbet listesi geldiyse eczanelerin elle girilmiş "Nöbetçi" durumu yerine o geçerli olur
+    const listings = liveDuty.length
+      ? [
+          ...liveDuty,
+          ...baseListings
+            .filter((i) => !(i.moduleId === 'eczane' && liveDuty.some((d) => d.title === i.title)))
+            .map((i) =>
+              i.moduleId === 'eczane' && i.category === 'Nöbetçi' ? { ...i, category: 'Açık', badge: undefined, badgeColor: undefined } : i,
+            ),
+        ]
+      : baseListings;
     const myItems = backend ? remoteListings.filter((i) => i.mine) : local.myItems;
     const favorites = backend ? remoteFavs : local.favorites;
     const orders = backend ? remoteOrders.filter((o) => o.userId === user?.id) : local.orders;
@@ -374,6 +410,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       listingsLoading,
       refreshListings,
       busLines,
+      dutyDistrict,
+      refreshDuty,
       myItems,
       addMyItem: async (it) => {
         if (backend) {
@@ -484,7 +522,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setProfile(p);
       },
     };
-  }, [local, ready, isDark, session, profile, remoteListings, listingsLoading, remoteFavs, remoteOrders, remoteShops, busLines, remoteNotifs, cart, cartShop, addToCart, patch, refreshListings, refreshOrders, refreshNotifications]);
+  }, [local, ready, isDark, session, profile, remoteListings, listingsLoading, remoteFavs, remoteOrders, remoteShops, busLines, liveDuty, dutyDistrict, refreshDuty, remoteNotifs, cart, cartShop, addToCart, patch, refreshListings, refreshOrders, refreshNotifications]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
