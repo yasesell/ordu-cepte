@@ -150,6 +150,7 @@ export default function Detail() {
           <View style={[styles.map, { borderColor: colors.border }]}>
             <MapView
               style={StyleSheet.absoluteFill}
+              liteMode
               customMapStyle={isDark ? darkMapStyle : []}
               userInterfaceStyle={isDark ? 'dark' : 'light'}
               initialRegion={{ latitude: item.lat, longitude: item.lng, latitudeDelta: 0.01, longitudeDelta: 0.01 }}

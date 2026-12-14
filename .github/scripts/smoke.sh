@@ -64,12 +64,12 @@ PY
   adb shell am start -W -a android.intent.action.VIEW -d "'orducepte://giris-callback#access_token=test&refresh_token=test'" com.orducepte.app >/dev/null 2>&1 || true
   sleep 6; shot 7-google-donus
   # ---- Donma testi: sekmeler, belirli ekranlar, arka plandan dönüş; JS kalp atışı izlenir ----
-  step() { adb shell log -t OCTEST "ADIM $1" >/dev/null 2>&1; }
+  step() { adb shell "log -p i -t OCTEST 'ADIM $1'" >/dev/null 2>&1; }
   link() { adb shell am start -W -a android.intent.action.VIEW -d "$1" com.orducepte.app >/dev/null 2>&1 || true; sleep 4; }
   adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 2
   for round in 1 2 3; do
     for t in "Hizmetler" "Profil" "Keşfet" "Ana sayfa"; do step "sekme $t ($round)"; tap_label "$t"; done
-    for u in nobetci altin otobus namaz talep visit modul/eczane modul/haberler; do step "ekran $u ($round)"; link "orducepte://$u"; adb shell input keyevent KEYCODE_BACK; sleep 2; done
+    for u in nobetci altin otobus namaz talep visit modul/eczane modul/haberler harita; do step "ekran $u ($round)"; link "orducepte:///$u"; adb shell input keyevent KEYCODE_BACK; sleep 2; done
     step "arka plan ($round)"; adb shell input keyevent KEYCODE_HOME; sleep 8
     step "geri dönüş ($round)"; adb shell monkey -p com.orducepte.app -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 6
     tap_label "Hizmetler"; tap_label "Ana sayfa"
@@ -88,14 +88,16 @@ for l in lines:
     elif '[OC] route' in l: ev.append((t, 'route', l.split('[OC] route', 1)[1].strip()))
     elif 'OCTEST' in l: ev.append((t, 'step', l.split('ADIM', 1)[-1].strip()))
     elif 'FATAL EXCEPTION' in l or ' ANR ' in l or 'Application Not Responding' in l: ev.append((t, 'hata', l.strip()[:200]))
+    elif 'never received commit callback' in l: ev.append((t, 'blast', ''))
 hbs = [e[0] for e in ev if e[1] == 'hb']
 print('kalp atışı sayısı:', len(hbs))
+print('çizim bekleme uyarısı (BLASTSyncEngine):', sum(1 for e in ev if e[1] == 'blast'))
 gaps = [(a, b) for a, b in zip(hbs, hbs[1:]) if b - a > 9]
 print('9 saniyeden uzun boşluk:', len(gaps))
 for a, b in gaps:
     print(f'\n--- {b - a:.1f} sn donma ---')
     for t, k, v in ev:
-        if a - 15 <= t <= b + 2 and k != 'hb': print(f'{t - a:+6.1f}s {k}: {v}')
+        if a - 15 <= t <= b + 2 and k not in ('hb', 'blast'): print(f'{t - a:+6.1f}s {k}: {v}')
 for t, k, v in ev:
     if k == 'hata': print('HATA', v)
 if hbs and ev:

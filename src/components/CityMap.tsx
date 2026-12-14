@@ -1,4 +1,4 @@
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -37,13 +37,18 @@ export default function CityMap({ fullscreen = false, initialFilter = 'Tümü' }
       <MapView
         provider={PROVIDER_DEFAULT}
         style={StyleSheet.absoluteFill}
+        // Ana sayfada canlı harita yerine Google'ın hafif (resim) haritası: sekme değişiminde ve arka plandan
+        // dönüşte canlı harita yüzeyinin ekranı kilitlemesini önler. Dokununca tam ekran harita açılır.
+        liteMode={!fullscreen}
+        onPress={fullscreen ? undefined : () => router.push('/harita')}
+        moveOnMarkerPress={false}
         customMapStyle={isDark ? darkMapStyle : []}
         userInterfaceStyle={isDark ? 'dark' : 'light'}
         initialRegion={{ ...ORDU_CENTER, latitudeDelta: fullscreen ? 0.06 : 0.05, longitudeDelta: fullscreen ? 0.06 : 0.05 }}
-        showsUserLocation
+        showsUserLocation={fullscreen}
         toolbarEnabled={false}
       >
-        {points.map((p) => {
+        {(fullscreen ? points : points.slice(0, 40)).map((p) => {
           const m = getModule(p.moduleId)!;
           return (
             <Marker
@@ -51,13 +56,10 @@ export default function CityMap({ fullscreen = false, initialFilter = 'Tümü' }
               coordinate={{ latitude: p.lat!, longitude: p.lng! }}
               title={p.title}
               description={p.subtitle}
+              pinColor={m.color}
               onCalloutPress={() => router.push(`/detay/${p.id}` as never)}
               tracksViewChanges={false}
-            >
-              <View style={[styles.pin, { backgroundColor: m.color, borderColor: colors.bg }]}>
-                <MaterialCommunityIcons name={m.icon} size={16} color="#0E1525" />
-              </View>
-            </Marker>
+            />
           );
         })}
       </MapView>
