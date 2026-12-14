@@ -51,6 +51,7 @@ export const MODULES: ModuleDef[] = [
   { id: 'duyuru', name: 'Duyurular', icon: 'bullhorn-outline', color: '#4F78C8', kind: 'list', description: 'Belediye ve kurum duyuruları' },
   { id: 'kesinti', name: 'Kesintiler', icon: 'flash-off', color: '#E2A324', kind: 'list', description: 'Su ve elektrik kesintileri', filters: ['Tümü', 'Elektrik', 'Su', 'Doğalgaz'] },
   { id: 'vefat', name: 'Vefat İlanları', icon: 'flower-tulip-outline', color: '#7C8F96', kind: 'list', description: 'Taziye ve cenaze bilgileri' },
+  { id: 'altin', name: 'Altın Fiyatları', icon: 'gold', color: '#D4A72C', kind: 'custom', route: '/altin', description: 'Ordu kuyumcularının güncel altın fiyatları' },
   { id: 'namaz', name: 'Namaz Vakitleri', icon: 'mosque', color: '#3E9E74', kind: 'custom', route: '/namaz', description: 'Ordu namaz vakitleri' },
   { id: 'otopark', name: 'Otopark', icon: 'parking', color: '#3D8BD0', kind: 'list', description: 'Otoparklar ve doluluk', onMap: true, mapGroup: 'yer' },
   { id: 'emlak', name: 'Emlak', icon: 'home-city-outline', color: '#2F9C8F', kind: 'list', description: 'Satılık ve kiralık', filters: ['Tümü', 'Satılık', 'Kiralık'], postable: true },

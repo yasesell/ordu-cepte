@@ -8,7 +8,7 @@ import { useApp } from '../../lib/store';
 
 const GROUPS: { title: string; ids: string[] }[] = [
   { title: 'Şehir hizmetleri', ids: ['eczane', 'otobus', 'taksi', 'hastane', 'acil', 'otopark', 'namaz', 'kesinti', 'duyuru', 'trafik'] },
-  { title: 'Alışveriş & sipariş', ids: ['sofra', 'cicek', 'firmalar', 'kampanya', 'pazar', 'emlak', 'vasita'] },
+  { title: 'Alışveriş & sipariş', ids: ['altin', 'sofra', 'cicek', 'firmalar', 'kampanya', 'pazar', 'emlak', 'vasita'] },
   { title: 'İlanlar & topluluk', ids: ['is', 'kayip', 'kan', 'topluluk', 'vefat', 'veteriner', 'usta'] },
   { title: 'Keşfet', ids: ['haberler', 'etkinlik', 'gezi', 'otel', 'sinema', 'asistan'] },
 ];

@@ -53,6 +53,12 @@ jobs:
           mkdir -p dist
           cp android/app/build/outputs/apk/release/app-release.apk "dist/ordu-cepte-${{ github.run_number }}.apk"
 
+      - name: Veri kaynaklarını dene
+        continue-on-error: true
+        run: |
+          node scripts/check-sources.mjs || true
+          cat dist/source-check.txt || true
+
       - uses: actions/upload-artifact@v4
         with:
           name: ordu-cepte-apk
@@ -65,7 +71,9 @@ jobs:
           name: Ordu Cepte (derleme ${{ github.run_number }})
           body: |
             Android test sürümü. Telefona indirip açın; "bilinmeyen kaynaklardan yükleme" izni istenebilir.
-          files: dist/*.apk
+          files: |
+            dist/*.apk
+            dist/source-check.txt
           make_latest: true
 
   smoke-test:
