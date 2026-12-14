@@ -38,6 +38,7 @@ if (supabase && Platform.OS !== 'web') {
 /** Supabase hatalarını kullanıcıya gösterilecek Türkçe metne çevirir */
 export function errorText(e: unknown): string {
   const msg = (e as { message?: string })?.message ?? String(e);
+  if (msg.startsWith('Google girişi')) return msg;
   if (/network|fetch/i.test(msg)) return 'İnternet bağlantını kontrol et.';
   if (/rate limit|too many/i.test(msg)) return 'Çok fazla deneme yaptın, biraz sonra tekrar dene.';
   // Google kimlik kodu (id_token) hataları: ayrıntıyı göster ki sorun bulunabilsin

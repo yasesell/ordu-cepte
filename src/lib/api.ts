@@ -452,24 +452,29 @@ const GOOGLE_WEB_CLIENT_ID = '970350506185-gggo5h6beror43je0emc51385unhcble.apps
 async function signInWithGoogleNative() {
   const { GoogleSignin, isSuccessResponse, isErrorWithCode, statusCodes } = await import('@react-native-google-signin/google-signin');
   GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID });
+  // Hangi adımda takıldığını hata mesajında göster (sorun bulmak için)
+  let stage = 'Play Hizmetleri';
   try {
     await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+    stage = 'hesap seçimi';
     // Her seferinde hesap seçilebilsin diye önceki seçimi unut
     await GoogleSignin.signOut().catch(() => {});
     const res = await GoogleSignin.signIn();
     if (!isSuccessResponse(res)) return null;
     const token = res.data.idToken;
-    if (!token) throw new Error('Google kimlik kodu alınamadı.');
+    if (!token) throw new Error('kimlik kodu boş geldi');
+    stage = 'Supabase';
     const { data, error } = await db().auth.signInWithIdToken({ provider: 'google', token });
     if (error) throw error;
     return data.session;
   } catch (e) {
     if (isErrorWithCode(e)) {
-      if (e.code === statusCodes.SIGN_IN_CANCELLED) return null;
-      if (e.code === statusCodes.IN_PROGRESS) return null;
-      if (e.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) throw new Error('Bu telefonda Google Play Hizmetleri yok. E-posta ile giriş yap.');
+      if (e.code === statusCodes.SIGN_IN_CANCELLED || e.code === statusCodes.IN_PROGRESS) return null;
+      if (e.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) throw new Error('Google girişi: bu telefonda Google Play Hizmetleri yok. E-posta ile giriş yap.');
     }
-    throw e;
+    const code = (e as { code?: string | number })?.code;
+    const msg = (e as { message?: string })?.message ?? String(e);
+    throw new Error(`Google girişi başarısız (${stage}${code != null ? `, kod ${code}` : ''}): ${msg}`);
   }
 }
 
