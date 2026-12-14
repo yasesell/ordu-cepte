@@ -73,7 +73,16 @@ export default function Home() {
               {greeting(now.getHours())}
               {firstName ? `, ${firstName}` : ''}
             </Text>
-            <Text style={[styles.city, { color: colors.text }]}>Ordu</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text style={[styles.city, { color: colors.text }]}>Ordu</Text>
+              <Pressable
+                onPress={() => router.push('/visit' as never)}
+                accessibilityLabel="Visit Ordu, English guide"
+                style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}
+              >
+                <Text style={{ color: colors.text, fontWeight: '700', fontSize: 13 }}>EN · Visit Ordu</Text>
+              </Pressable>
+            </View>
             <WeatherPill />
           </View>
         </View>

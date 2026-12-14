@@ -99,6 +99,10 @@ export default function SideMenu({ visible, onClose }: { visible: boolean; onClo
             </Card>
           )}
 
+          <Card style={{ marginTop: 14 }}>
+            <Row icon="earth" color="#3D8BD0" title="Visit Ordu (English)" subtitle="Tourist guide in English" onPress={() => go('/visit')} last />
+          </Card>
+
           <SectionTitle>Siparişlerim</SectionTitle>
           <Card>
             <Row icon="silverware-fork-knife" color="#F2994A" title="Yemek siparişlerim" onPress={() => go('/siparislerim/sofra')} />
