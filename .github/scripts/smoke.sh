@@ -59,6 +59,9 @@ PY
   tap_label "Ana sayfa"; sleep 1
   tap_label "Keşfet"; shot 6-explore
   rm -f dist/ui.xml dist/tap.txt
+  # Google girişinden dönüş bağlantısını taklit et: uygulama bekleme ekranında takılı kalmamalı
+  adb shell am start -W -a android.intent.action.VIEW -d "'orducepte://giris-callback#access_token=test&refresh_token=test'" com.orducepte.app >/dev/null 2>&1 || true
+  sleep 6; shot 7-google-donus
   # Ekran görüntüleri sırasındaki kayıt (çökme olursa burada görünür)
   sleep 5
   adb logcat -d > dist/launch-after.txt
