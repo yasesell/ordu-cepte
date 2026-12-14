@@ -85,6 +85,9 @@ export default function Profile() {
           {isAdmin && <Row icon="shield-crown-outline" color="#F5A524" title="Yönetim paneli" onPress={() => router.push('/yonetim')} />}
           {myShops.length > 0 && <Row icon="store-cog-outline" color={colors.accent} title="İşletme paneli" onPress={() => router.push('/isletme')} />}
           <Row icon="advertisements-off" color="#12B8B0" title="Reklamsız kullan" subtitle="Yıllık 200 TL" onPress={() => router.push('/reklamsiz')} />
+          {account.type === 'Kurumsal' && (
+            <Row icon="storefront-outline" color="#2F9C8F" title="İşletmem" subtitle="Firma sayfaların ve kampanyaların" onPress={() => router.push('/isletmem' as never)} />
+          )}
           <Row icon="domain" color="#5B8DEF" title="Kurumsal üyelik" subtitle="Yıllık 500 TL" onPress={() => router.push('/kurumsal' as never)} />
           <Row icon="cog-outline" color={colors.textDim} title="Ayarlar" onPress={() => router.push('/ayarlar')} last />
         </Card>

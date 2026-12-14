@@ -316,3 +316,42 @@ insert into public.bus_lines (code, name, sort) values
   ('52A', 'Şehir Hastanesi – Orsan', 51),
   ('52B', 'Siteler – Merkez', 52)
 on conflict (code) do nothing;
+
+-- ---------- İşletme sayfaları (kurumsal üyeler) ve öne çıkarma ----------
+-- Kurumsal üyeler Firmalar, Kampanya ve Konaklama bölümlerinde kendi kayıtlarını açıp yönetebilir.
+create or replace function public.is_business_module(m text) returns boolean language sql immutable set search_path = '' as $$
+  select m in ('firmalar', 'kampanya', 'otel')
+$$;
+
+create or replace function public.i_am_corporate() returns boolean
+language sql stable security definer set search_path = public as $$
+  select auth.uid() is not null and public.can_be_corporate(auth.uid())
+$$;
+revoke all on function public.i_am_corporate() from public, anon;
+grant execute on function public.i_am_corporate() to authenticated;
+
+drop policy if exists "listings insert own" on public.listings;
+create policy "listings insert own" on public.listings for insert
+  with check (auth.uid() = owner_id and (public.is_postable(module_id) or (public.is_business_module(module_id) and public.i_am_corporate())));
+
+-- Kurumsal üyenin kayıtları üyelik süresince "Kurumsal" rozetiyle ve listenin üstünde görünür
+alter table public.listings add column if not exists featured_until timestamptz;
+create index if not exists listings_featured_idx on public.listings (module_id, featured_until);
+
+create or replace function private.listing_business_rules()
+returns trigger language plpgsql security definer set search_path = public, private as $$
+declare v_count int;
+begin
+  if new.owner_id is null or public.is_admin() then return new; end if;
+  -- Öne çıkarma süresini kullanıcı belirleyemez: kurumsal üyeliğin bitiş tarihi
+  select corporate_until into new.featured_until from profiles where id = new.owner_id;
+  if new.featured_until is not null and new.featured_until < now() then new.featured_until := null; end if;
+  if tg_op = 'INSERT' and public.is_business_module(new.module_id) then
+    select count(*) into v_count from listings where owner_id = new.owner_id and public.is_business_module(module_id) and is_active;
+    if v_count >= 10 then raise exception 'En fazla 10 işletme kaydı ve kampanya açabilirsin. Eskilerden birini sil.'; end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists listing_business_rules on public.listings;
+create trigger listing_business_rules before insert or update on public.listings
+  for each row execute function private.listing_business_rules();

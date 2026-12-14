@@ -38,6 +38,7 @@ type ListingRow = {
   ends_at?: string | null;
   district?: string | null;
   neighborhoods?: string[] | null;
+  featured_until?: string | null;
 };
 
 export type Profile = {
@@ -102,6 +103,8 @@ export const rangeText = (startIso: string, endIso?: string | null) => {
   return a.day === b.day ? `${a.day} ${a.hm} – ${b.hm}` : `${a.day} ${a.hm} – ${b.day} ${b.hm}`;
 };
 
+const isFeatured = (r: ListingRow) => !!r.featured_until && new Date(r.featured_until).getTime() > Date.now();
+
 export const rowToItem = (r: ListingRow, userId?: string): Item => ({
   id: r.id,
   moduleId: r.module_id,
@@ -116,8 +119,9 @@ export const rowToItem = (r: ListingRow, userId?: string): Item => ({
   price: r.price ?? undefined,
   // Kullanıcı ilanlarında tarih yerine "2 saat önce" gösterilir
   date: r.date_text ?? (r.starts_at ? rangeText(r.starts_at, r.ends_at) : r.owner_id || r.source ? ago(r.created_at) : undefined),
-  badge: r.badge ?? undefined,
-  badgeColor: r.badge_color ?? undefined,
+  badge: r.badge ?? (isFeatured(r) ? 'Kurumsal' : undefined),
+  badgeColor: r.badge_color ?? (isFeatured(r) ? '#12B8B0' : undefined),
+  featured: isFeatured(r),
   meta: r.meta ?? undefined,
   mine: !!userId && r.owner_id === userId,
   ownerId: r.owner_id ?? undefined,
@@ -154,6 +158,8 @@ export async function createListing(userId: string, it: Omit<Item, 'id' | 'mine'
       price: it.price ?? null,
       badge: it.badge ?? null,
       badge_color: it.badgeColor ?? null,
+      ...(it.meta?.length ? { meta: it.meta } : {}),
+      ...(it.lat != null && it.lng != null ? { lat: it.lat, lng: it.lng } : {}),
       owner_id: userId,
       // Fotoğraf yoksa alanı hiç gönderme (veritabanı göçü uygulanmamış olabilir)
       ...(it.images?.length ? { images: it.images, image_url: it.images[0] } : {}),
@@ -721,4 +727,25 @@ export async function adminSaveBusLine(l: BusLine, originalCode?: string) {
 export async function adminDeleteBusLine(code: string) {
   const { error } = await db().from('bus_lines').delete().eq('code', code);
   if (error) throw error;
+}
+
+/** Kullanıcının kendi kaydını günceller (ilan, firma sayfası, kampanya) */
+export async function updateMyListing(id: string, it: Partial<Omit<Item, 'id' | 'mine' | 'createdAt'>>): Promise<Item> {
+  const patch: Record<string, unknown> = {};
+  if (it.title !== undefined) patch.title = it.title;
+  if (it.subtitle !== undefined) patch.subtitle = it.subtitle || null;
+  if (it.body !== undefined) patch.body = it.body || null;
+  if (it.category !== undefined) patch.category = it.category || null;
+  if (it.price !== undefined) patch.price = it.price || null;
+  if (it.phone !== undefined) patch.phone = it.phone || null;
+  if (it.address !== undefined) patch.address = it.address || null;
+  if (it.meta !== undefined) patch.meta = it.meta?.length ? it.meta : null;
+  if (it.images !== undefined) {
+    patch.images = it.images;
+    patch.image_url = it.images[0] ?? null;
+  }
+  const { data, error } = await db().from('listings').update(patch).eq('id', id).select().single();
+  if (error) throw error;
+  const { data: u } = await db().auth.getUser();
+  return rowToItem(data as ListingRow, u.user?.id);
 }

@@ -34,6 +34,8 @@ export type Item = {
   /** Kesintilerde ilçe ve mahalleler */
   district?: string;
   neighborhoods?: string[];
+  /** Kurumsal üyenin kaydı: rozetli ve listenin üstünde */
+  featured?: boolean;
   createdAt?: number;
 };
 

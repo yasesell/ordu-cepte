@@ -16,7 +16,8 @@ import {
 import { useApp } from '../lib/store';
 
 const PERKS = [
-  { icon: 'briefcase' as const, text: 'Hesabını kurumsal hesaba çevir; işletmen olarak görün.' },
+  { icon: 'briefcase' as const, text: 'Firmalar, Kampanya ve Konaklama bölümlerinde kendi işletme sayfanı ve kampanyalarını aç.' },
+  { icon: 'award' as const, text: 'Kayıtların "Kurumsal" rozetiyle bölümün en üstünde görünür.' },
   { icon: 'eye-off' as const, text: 'Reklamsız kullanım dahil.' },
   { icon: 'repeat' as const, text: 'Bireysel ve kurumsal hesabın arasında istediğin an geçiş yap.' },
 ];

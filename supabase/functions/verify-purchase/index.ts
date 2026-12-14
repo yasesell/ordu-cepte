@@ -124,5 +124,7 @@ Deno.serve(async (req) => {
   if (!item || !active || !until) return json({ ok: false, state: g.subscriptionState ?? null });
 
   await sb.from('profiles').update({ corporate_until: until, account_type: 'Kurumsal' }).eq('id', userId);
+  // Kayıtları üyelik süresince öne çıkar
+  await sb.from('listings').update({ featured_until: until }).eq('owner_id', userId);
   return json({ ok: true, until });
 });

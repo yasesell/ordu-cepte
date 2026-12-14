@@ -9,10 +9,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Chip, Field, Screen, SectionTitle } from '../components/ui';
 import { MODULES } from '../data/modules';
 import * as api from '../lib/api';
-import { useApp } from '../lib/store';
+import { useApp, useItem } from '../lib/store';
 import { errorText } from '../lib/supabase';
 
 const POSTABLE = MODULES.filter((m) => m.postable);
+/** Kurumsal üyelerin açabildiği işletme kayıtları */
+const BUSINESS = MODULES.filter((m) => ['firmalar', 'kampanya', 'otel'].includes(m.id));
+const isBusiness = (id: string) => BUSINESS.some((m) => m.id === id);
+const metaValue = (meta: { label: string; value: string }[] | undefined, label: string) => meta?.find((x) => x.label === label)?.value ?? '';
 
 const LABELS: Record<string, { title: string; price?: string; extra?: string }> = {
   pazar: { title: 'Ürün adı', price: 'Fiyat (₺)' },
@@ -23,12 +27,19 @@ const LABELS: Record<string, { title: string; price?: string; extra?: string }> 
   kayip: { title: 'Ne kayboldu / bulundu?', extra: 'Nerede?' },
   trafik: { title: 'Ne oldu?', extra: 'Konum' },
   kan: { title: 'Kan grubu ve ihtiyaç', extra: 'Hastane' },
+  firmalar: { title: 'İşletme adı', extra: 'Kısa tanım (ör. Kafe · Altınordu)' },
+  kampanya: { title: 'Kampanya başlığı', price: 'İndirim ya da fiyat', extra: 'İşletme adı' },
+  otel: { title: 'Tesis adı', price: 'Gecelik fiyat', extra: 'Kısa tanım (ör. Butik otel · Sahil)' },
 };
 
 export default function NewListing() {
-  const params = useLocalSearchParams<{ modul?: string }>();
-  const { colors, addMyItem, signedIn, user, backend } = useApp();
-  const [photos, setPhotos] = useState<string[]>([]);
+  const params = useLocalSearchParams<{ modul?: string; id?: string }>();
+  const { colors, addMyItem, signedIn, user, backend, account, refreshListings } = useApp();
+  const existing = useItem(params.id);
+  const editing = !!existing?.mine;
+  const corporate = account.type === 'Kurumsal';
+  const choices = corporate ? [...POSTABLE, ...BUSINESS] : POSTABLE;
+  const [photos, setPhotos] = useState<string[]>(existing?.images ?? (existing?.image ? [existing.image] : []));
   const [uploading, setUploading] = useState(0);
   const MAX_PHOTOS = 5;
 
@@ -64,53 +75,80 @@ export default function NewListing() {
     if (!signedIn) router.replace('/giris');
   }, [signedIn]);
   const insets = useSafeAreaInsets();
-  const [moduleId, setModuleId] = useState(params.modul && POSTABLE.some((m) => m.id === params.modul) ? params.modul : 'pazar');
-  const m = POSTABLE.find((x) => x.id === moduleId)!;
+  const initialModule = existing?.moduleId ?? (params.modul && choices.some((m) => m.id === params.modul) ? params.modul : 'pazar');
+  const [moduleId, setModuleId] = useState(initialModule);
+  const m = MODULES.find((x) => x.id === moduleId)!;
   const cats = (m.filters ?? []).filter((f) => f !== 'Tümü');
-  const [category, setCategory] = useState<string | undefined>();
-  const [title, setTitle] = useState('');
-  const [price, setPrice] = useState('');
-  const [extra, setExtra] = useState('');
-  const [body, setBody] = useState('');
-  const [phone, setPhone] = useState('');
+  const [category, setCategory] = useState<string | undefined>(existing?.category);
+  const [title, setTitle] = useState(existing?.title ?? '');
+  const [price, setPrice] = useState(existing?.price ?? '');
+  const [extra, setExtra] = useState(existing?.subtitle ?? '');
+  const [body, setBody] = useState(existing?.body ?? '');
+  const [phone, setPhone] = useState(existing?.phone ?? '');
+  const [address, setAddress] = useState(existing?.address ?? '');
+  const [hours, setHours] = useState(metaValue(existing?.meta, 'Çalışma saatleri'));
+  const [web, setWeb] = useState(metaValue(existing?.meta, 'Web'));
+  const business = isBusiness(moduleId);
   const L = LABELS[moduleId] ?? { title: 'Başlık' };
 
   const submit = async () => {
     setBusy(true);
     try {
-    const priceText = price.trim() ? (/^\d+$/.test(price.trim()) ? `${Number(price).toLocaleString('tr-TR')} ₺` : price.trim()) : undefined;
-    const item = await addMyItem({
-      moduleId,
-      title: title.trim(),
-      subtitle: extra.trim() || 'Ordu',
-      body: body.trim() || undefined,
-      category: category ?? cats[0],
-      price: priceText,
-      phone: phone.trim() || undefined,
-      badge: moduleId === 'kan' ? 'ACİL' : undefined,
-      badgeColor: moduleId === 'kan' ? '#E5484D' : undefined,
-      images: photos.length ? photos : undefined,
-    });
-    Alert.alert('Yayınlandı', `"${item.title}" ${m.name} bölümünde yayında.`, [
-      { text: 'Tamam', onPress: () => router.back() },
-    ]);
+      const p = price.trim();
+      const priceText = p ? (/^\d+$/.test(p) ? `${Number(p).toLocaleString('tr-TR')} ₺` : p) : undefined;
+      const meta = business
+        ? [
+            ...(hours.trim() ? [{ label: 'Çalışma saatleri', value: hours.trim() }] : []),
+            ...(web.trim() ? [{ label: 'Web', value: web.trim() }] : []),
+          ]
+        : undefined;
+      const fields = {
+        title: title.trim(),
+        subtitle: extra.trim() || 'Ordu',
+        body: body.trim() || undefined,
+        category: category ?? cats[0],
+        price: priceText,
+        phone: phone.trim() || undefined,
+        address: business ? address.trim() || undefined : undefined,
+        meta,
+        images: photos,
+      };
+      if (editing && existing) {
+        await api.updateMyListing(existing.id, fields);
+        await refreshListings();
+        Alert.alert('Kaydedildi', `"${fields.title}" güncellendi.`, [{ text: 'Tamam', onPress: () => router.back() }]);
+        return;
+      }
+      const item = await addMyItem({
+        moduleId,
+        ...fields,
+        images: photos.length ? photos : undefined,
+        badge: moduleId === 'kan' ? 'ACİL' : undefined,
+        badgeColor: moduleId === 'kan' ? '#E5484D' : undefined,
+      });
+      Alert.alert('Yayınlandı', `"${item.title}" ${m.name} bölümünde yayında.`, [{ text: 'Tamam', onPress: () => router.back() }]);
     } catch (e) {
-      Alert.alert('Yayınlanamadı', errorText(e));
+      Alert.alert(editing ? 'Kaydedilemedi' : 'Yayınlanamadı', errorText(e));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Screen title="Yeni ilan">
+    <Screen title={editing ? 'Düzenle' : business ? 'Yeni işletme kaydı' : 'Yeni ilan'}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
-          <SectionTitle style={{ marginTop: 4 }}>Bölüm</SectionTitle>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-            {POSTABLE.map((x) => (
+          {!editing && <SectionTitle style={{ marginTop: 4 }}>Bölüm</SectionTitle>}
+          {!editing && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            {choices.map((x) => (
               <Chip key={x.id} label={x.name} active={x.id === moduleId} onPress={() => { setModuleId(x.id); setCategory(undefined); }} />
             ))}
-          </ScrollView>
+          </ScrollView>}
+          {!editing && !corporate && (
+            <Text onPress={() => router.push('/kurumsal' as never)} style={{ color: colors.accent, fontSize: 13, marginTop: 10, fontWeight: '600' }}>
+              İşletmen mi var? Kurumsal üyelikle Firmalar ve Kampanya bölümlerinde sayfa aç.
+            </Text>
+          )}
 
           {cats.length > 0 && (
             <>
@@ -168,11 +206,18 @@ export default function NewListing() {
           {L.price && <Field label={L.price} value={price} onChangeText={setPrice} keyboardType={moduleId === 'is' || moduleId === 'etkinlik' ? 'default' : 'number-pad'} />}
           <Field label="Açıklama" value={body} onChangeText={setBody} multiline placeholder="Detayları yaz" />
           <Field label="İletişim telefonu (isteğe bağlı)" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="05xx xxx xx xx" />
+          {business && (
+            <>
+              <Field label="Adres" value={address} onChangeText={setAddress} placeholder="Mahalle, cadde, no" />
+              <Field label="Çalışma saatleri" value={hours} onChangeText={setHours} placeholder="Örn. Her gün 08:00–23:00" />
+              <Field label="Web sitesi ya da Instagram" value={web} onChangeText={setWeb} autoCapitalize="none" placeholder="https://…" />
+            </>
+          )}
 
           <Text style={{ color: colors.textFaint, fontSize: 12.5, marginBottom: 14 }}>
             İlanın topluluk kurallarına uygun olmalıdır. Yanıltıcı ilanlar kaldırılır.
           </Text>
-          <Button label="Yayınla" icon="send" disabled={title.trim().length < 3 || busy || uploading > 0} onPress={submit} />
+          <Button label={editing ? 'Kaydet' : 'Yayınla'} icon={editing ? 'check' : 'send'} disabled={title.trim().length < 3 || busy || uploading > 0} onPress={submit} />
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>

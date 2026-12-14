@@ -30,7 +30,8 @@ export default function ModuleList() {
       ? moduleItems
           .filter((i) => !i.endsAt || i.endsAt > now)
           .sort((a, b) => (a.startsAt ?? Infinity) - (b.startsAt ?? Infinity))
-      : moduleItems;
+      : // Kurumsal üyelerin kayıtları üstte
+        [...moduleItems].sort((a, b) => Number(!!b.featured) - Number(!!a.featured));
     const needle = q.trim().toLocaleLowerCase('tr-TR');
     return all.filter(
       (i) =>

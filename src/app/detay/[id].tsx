@@ -187,9 +187,17 @@ export default function Detail() {
           </View>
         )}
 
-        {item.mine && (
+        {item.mine && backend && (
           <Button
             style={{ marginTop: 18 }}
+            label="Düzenle"
+            icon="edit-2"
+            onPress={() => router.push({ pathname: '/ilan-ekle', params: { id: item.id } } as never)}
+          />
+        )}
+        {item.mine && (
+          <Button
+            style={{ marginTop: 10 }}
             label="İlanı kaldır"
             icon="trash-2"
             variant="ghost"
