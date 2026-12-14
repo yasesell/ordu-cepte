@@ -288,11 +288,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setRemoteOrders([]);
       return;
     }
+    // Önce telefondaki son profil (yönetici menüsü vb. anında görünsün), sonra sunucudan güncel hâli
+    const profileKey = `oc.profile.${userId}`;
+    AsyncStorage.getItem(profileKey)
+      .then((raw) => raw && setProfile((p) => p ?? (JSON.parse(raw) as api.Profile)))
+      .catch(() => {});
+    const loadProfile = () =>
+      api.fetchProfile(userId).then((p) => {
+        setProfile(p);
+        if (p) AsyncStorage.setItem(profileKey, JSON.stringify(p)).catch(() => {});
+      });
+    loadProfile().catch(() => {});
     api
       .syncAccountType()
-      .catch(() => {})
-      .then(() => api.fetchProfile(userId))
-      .then(setProfile)
+      .then(loadProfile)
       .catch(() => {});
     api.fetchFavorites().then(setRemoteFavs).catch(() => {});
     refreshOrders();

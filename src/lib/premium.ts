@@ -75,6 +75,11 @@ async function activateCorporate(p: Purchase, silent = false) {
   }
 }
 
+/** Reklamsız aboneliği (giriş yapılmışsa) sunucuda kayda geçirir; sonuç beklenmez, hata yutulur. */
+function recordAdFree(p: Purchase | undefined) {
+  if (p?.purchaseToken) void api.verifyStorePurchase(AD_FREE_PRODUCT, p.purchaseToken).catch(() => {});
+}
+
 async function handlePurchase(p: Purchase) {
   if (p.productId !== AD_FREE_PRODUCT && p.productId !== CORPORATE_PRODUCT) return;
   if (p.purchaseState === 'pending') {
@@ -85,6 +90,7 @@ async function handlePurchase(p: Purchase) {
   if (p.productId === CORPORATE_PRODUCT) return activateCorporate(p);
   await finish(p);
   await saveAdFree(true);
+  recordAdFree(p);
   set({ busy: false, message: 'Teşekkürler! Reklamlar kaldırıldı.' });
 }
 
@@ -118,6 +124,7 @@ export async function startPremium() {
     const ad = owned.find(isActive(AD_FREE_PRODUCT));
     await saveAdFree(!!ad);
     if (ad && !(ad as { isAcknowledgedAndroid?: boolean | null }).isAcknowledgedAndroid) void finish(ad);
+    recordAdFree(ad);
     // Kurumsal abonelik varsa sunucuda yeniden doğrula (yenilenen yılın bitiş tarihi de böyle güncellenir)
     const corp = owned.find(isActive(CORPORATE_PRODUCT));
     if (corp) void activateCorporate(corp, true);

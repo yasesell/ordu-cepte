@@ -907,3 +907,34 @@ export async function adminUpdateCityReport(id: string, status: CityReport['stat
   const { error } = await db().from('city_reports').update({ status, admin_note: note, updated_at: new Date().toISOString() }).eq('id', id);
   if (error) throw error;
 }
+
+// ---------- Yönetim: abonelik ve gelir ----------
+export type BillingRow = {
+  ad: string | null;
+  eposta: string | null;
+  urun: 'kurumsal_yillik' | 'reklamsiz_yillik' | string;
+  durum: string | null;
+  aktif: boolean;
+  elle: boolean;
+  bitis: string | null;
+  baslangic: string | null;
+};
+export type BillingSummary = {
+  ozet: {
+    kurumsal_aktif: number;
+    reklamsiz_aktif: number;
+    elle_kurumsal: number;
+    yillik_gelir: number;
+    bitecek_30: number;
+    iptal_edilmis: number;
+    suresi_dolan: number;
+  };
+  aylar: { ay: string; adet: number; tutar: number }[];
+  liste: BillingRow[];
+};
+
+export async function adminBillingSummary(): Promise<BillingSummary> {
+  const { data, error } = await db().rpc('admin_billing_summary');
+  if (error) throw error;
+  return data as BillingSummary;
+}

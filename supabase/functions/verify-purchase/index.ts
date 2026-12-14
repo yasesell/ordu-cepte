@@ -9,7 +9,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 type ServiceAccount = { project_id: string; client_email: string; private_key: string };
 
 const PACKAGE = 'com.orducepte.app';
-const PRODUCTS = new Set(['kurumsal_yillik']);
+const PRODUCTS = new Set(['kurumsal_yillik', 'reklamsiz_yillik']);
 
 const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
@@ -122,6 +122,8 @@ Deno.serve(async (req) => {
   });
 
   if (!item || !active || !until) return json({ ok: false, state: g.subscriptionState ?? null });
+  // Reklamsız abonelik yalnızca kayda geçer (yönetim panelindeki abonelik/gelir özeti için)
+  if (productId !== 'kurumsal_yillik') return json({ ok: true, until });
 
   await sb.from('profiles').update({ corporate_until: until, account_type: 'Kurumsal' }).eq('id', userId);
   // Kayıtları üyelik süresince öne çıkar
