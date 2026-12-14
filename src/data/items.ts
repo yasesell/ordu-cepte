@@ -268,24 +268,65 @@ export const SHOPS: Shop[] = [
 ];
 
 // ---------- Otobüs ----------
-export type BusLine = { id: string; code: string; name: string; stops: string[]; firstHour: number; lastHour: number; every: number; color: string };
+/**
+ * Hat bilgileri veritabanındaki bus_lines tablosundan gelir; yönetim panelinden düzenlenir.
+ * Kalkış saatleri girilmemiş hatlarda saat gösterilmez (uydurma saat yok).
+ */
+export type BusTimes = { weekday: string[]; saturday: string[]; sunday: string[] };
+export type BusLine = {
+  id: string;
+  code: string;
+  name: string;
+  stops: string[];
+  color: string;
+  times: BusTimes;
+  verified: boolean;
+  note?: string;
+};
 
+export const BUS_COLORS = ['#5AB4F0', '#5BD69B', '#F2C94C', '#E08CE8', '#F27A8A', '#7AA2F7', '#F5A524', '#4FD1C5'];
+
+/** Bağlantı yokken gösterilen hat listesi (yalnızca güzergâhlar, saat yok) */
 export const BUS_LINES: BusLine[] = [
-  { id: 'l1', code: '1', name: 'Merkez – Akyazı', stops: ['Cumhuriyet Meydanı', 'Teleferik', 'Sahil Parkı', 'Akyazı'], firstHour: 6, lastHour: 23, every: 15, color: '#5AB4F0' },
-  { id: 'l2', code: '2', name: 'Merkez – Üniversite', stops: ['Cumhuriyet Meydanı', 'Devlet Hastanesi', 'Cumhuriyet Yerleşkesi'], firstHour: 6, lastHour: 23, every: 10, color: '#5BD69B' },
-  { id: 'l3', code: '5', name: 'Otogar – Merkez', stops: ['Otogar', 'Sahil Yolu', 'Liman', 'Cumhuriyet Meydanı'], firstHour: 5, lastHour: 24, every: 20, color: '#F2C94C' },
-  { id: 'l4', code: '8', name: 'Merkez – Boztepe', stops: ['Cumhuriyet Meydanı', 'Kirazlimanı', 'Boztepe'], firstHour: 7, lastHour: 22, every: 30, color: '#E08CE8' },
-  { id: 'l5', code: '12', name: 'Merkez – Eğitim Araştırma Hst.', stops: ['Cumhuriyet Meydanı', 'Düz Mah.', 'Hastane'], firstHour: 6, lastHour: 23, every: 12, color: '#F27A8A' },
-];
+  ['21', 'Çakırtepe – Otogar'],
+  ['21A', 'Döşemedibi – Otogar – Çakırtepe'],
+  ['22', 'Gölevi – Otogar'],
+  ['52', 'Şehir Hastanesi – Merkez'],
+  ['52A', 'Şehir Hastanesi – Orsan'],
+  ['52B', 'Siteler – Merkez'],
+].map(([code, name], i) => ({
+  id: code,
+  code,
+  name,
+  stops: [],
+  color: BUS_COLORS.at(i % BUS_COLORS.length)!,
+  times: { weekday: [], saturday: [], sunday: [] },
+  verified: false,
+}));
+
+/** Türkiye saatiyle bugünün gün türü */
+export const busDayType = (now = new Date()): keyof BusTimes => {
+  const d = new Date(now.getTime() + 3 * 3600e3).getUTCDay();
+  return d === 0 ? 'sunday' : d === 6 ? 'saturday' : 'weekday';
+};
+
+const trMinutes = (now: Date) => {
+  const d = new Date(now.getTime() + 3 * 3600e3);
+  return d.getUTCHours() * 60 + d.getUTCMinutes();
+};
 
 export const nextDepartures = (line: BusLine, now = new Date(), count = 4) => {
-  const out: string[] = [];
-  const mins = now.getHours() * 60 + now.getMinutes();
-  for (let t = line.firstHour * 60; t <= line.lastHour * 60 && out.length < count; t += line.every) {
-    if (t >= mins) out.push(`${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`);
-  }
-  return out;
+  const mins = trMinutes(now);
+  return [...(line.times[busDayType(now)] ?? [])]
+    .sort()
+    .filter((t) => {
+      const [h, m] = t.split(':').map(Number);
+      return h * 60 + m >= mins;
+    })
+    .slice(0, count);
 };
+
+export const hasTimes = (l: BusLine) => l.times.weekday.length + l.times.saturday.length + l.times.sunday.length > 0;
 
 // ---------- Kaydır (kısa içerik akışı) ----------
 export const REELS = [

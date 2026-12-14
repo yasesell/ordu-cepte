@@ -3,7 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import { router } from 'expo-router';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useColorScheme } from 'react-native';
-import { ITEMS, NOTIFICATIONS, SHOPS, type Item, type MenuItem, type Shop } from '../data/items';
+import { BUS_LINES, ITEMS, NOTIFICATIONS, SHOPS, type BusLine, type Item, type MenuItem, type Shop } from '../data/items';
 import * as api from './api';
 import { BACKEND_ENABLED, supabase } from './supabase';
 import { dark, light, type Palette } from './theme';
@@ -98,6 +98,8 @@ type Ctx = {
   listings: Item[];
   listingsLoading: boolean;
   refreshListings: () => Promise<void>;
+  /** Otobüs hatları (sunucudan; bağlantı yoksa yerel liste) */
+  busLines: BusLine[];
   myItems: Item[];
   addMyItem: (it: Omit<Item, 'id' | 'mine' | 'createdAt'>) => Promise<Item>;
   removeMyItem: (id: string) => Promise<void>;
@@ -173,6 +175,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [remoteFavs, setRemoteFavs] = useState<string[]>([]);
   const [remoteOrders, setRemoteOrders] = useState<Order[]>([]);
   const [remoteShops, setRemoteShops] = useState<AppShop[]>(BACKEND_ENABLED ? [] : SHOPS);
+  const [busLines, setBusLines] = useState<BusLine[]>(BUS_LINES);
   const [remoteNotifs, setRemoteNotifs] = useState<api.AppNotification[]>([]);
   const userId = session?.user.id;
   const userIdRef = useRef<string | undefined>(undefined);
@@ -204,11 +207,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!BACKEND_ENABLED) return;
     setListingsLoading(true);
     try {
-      const [l, sh, duty] = await Promise.all([
+      const [l, sh, duty, bus] = await Promise.all([
         api.fetchListings(userIdRef.current),
         api.fetchShops(),
         api.fetchDutyListingIds().catch(() => [] as string[]),
+        api.fetchBusLines().catch(() => null),
       ]);
+      if (bus && bus.length) setBusLines(bus);
       setRemoteListings(applyDuty(l, duty));
       setRemoteShops(sh);
     } catch {
@@ -360,6 +365,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       listings,
       listingsLoading,
       refreshListings,
+      busLines,
       myItems,
       addMyItem: async (it) => {
         if (backend) {
@@ -470,7 +476,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setProfile(p);
       },
     };
-  }, [local, ready, isDark, session, profile, remoteListings, listingsLoading, remoteFavs, remoteOrders, remoteShops, remoteNotifs, cart, cartShop, addToCart, patch, refreshListings, refreshOrders, refreshNotifications]);
+  }, [local, ready, isDark, session, profile, remoteListings, listingsLoading, remoteFavs, remoteOrders, remoteShops, busLines, remoteNotifs, cart, cartShop, addToCart, patch, refreshListings, refreshOrders, refreshNotifications]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

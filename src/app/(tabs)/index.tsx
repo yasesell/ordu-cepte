@@ -11,7 +11,7 @@ import SideMenu from '../../components/SideMenu';
 import { Text } from '../../components/Text';
 import { IconButton, ModuleTile, SectionTitle } from '../../components/ui';
 import WeatherPill from '../../components/WeatherPill';
-import { BUS_LINES, CHATS, nextDepartures } from '../../data/items';
+import { CHATS, nextDepartures } from '../../data/items';
 import { getModule, moduleHref, MODULES } from '../../data/modules';
 import { callPhone, openDirections } from '../../lib/actions';
 import { useApp, useItems } from '../../lib/store';
@@ -23,7 +23,7 @@ const QUICK = ['eczane', 'otobus', 'taksi', 'sofra', 'pazar', 'is', 'etkinlik'];
 const greeting = (h: number) => (h < 5 ? 'İyi geceler' : h < 12 ? 'Günaydın' : h < 18 ? 'İyi günler' : h < 22 ? 'İyi akşamlar' : 'İyi geceler');
 
 export default function Home() {
-  const { colors, backend, unreadCount, account, signedIn } = useApp();
+  const { colors, backend, unreadCount, account, signedIn, busLines } = useApp();
   const insets = useSafeAreaInsets();
   const [menu, setMenu] = useState(false);
   const now = new Date();
@@ -36,7 +36,7 @@ export default function Home() {
   // Tüm hatlar içinde en yakın kalkış (dakikada bir yeniden hesaplanır)
   const nextBus = useMemo(() => {
     let best: { code: string; name: string; inMin: number; color: string } | null = null;
-    for (const l of BUS_LINES) {
+    for (const l of busLines) {
       const t = nextDepartures(l, new Date(), 1)[0];
       if (!t) continue;
       const [h, m] = t.split(':').map(Number);
@@ -44,7 +44,7 @@ export default function Home() {
       if (!best || inMin < best.inMin) best = { code: l.code, name: l.name, inMin, color: l.color };
     }
     return best;
-  }, [minuteKey]);
+  }, [minuteKey, busLines]);
 
   const firstName = signedIn && account.name !== 'Misafir' ? account.name.split(' ')[0] : '';
   const extra = MODULES.length - QUICK.length;

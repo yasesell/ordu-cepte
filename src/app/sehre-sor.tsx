@@ -5,7 +5,7 @@ import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, View }
 import { Text, TextInput } from '../components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Chip, Screen } from '../components/ui';
-import { BUS_LINES, nextDepartures, type Item } from '../data/items';
+import { hasTimes, nextDepartures, type BusLine, type Item } from '../data/items';
 import { useApp } from '../lib/store';
 
 type Msg = { id: string; from: 'me' | 'bot'; text: string; link?: { label: string; href: string } };
@@ -18,7 +18,7 @@ const SUGGESTIONS = ['Nöbetçi eczane nerede?', 'Açık kafe var mı?', 'Bu haf
  * soruyu + şehir verisini bir LLM API'sine gönderin, burada `answer` yerine onu çağırın.
  * (API anahtarını asla uygulamanın içine koymayın.)
  */
-function answer(q: string, all: Item[]): Omit<Msg, 'id' | 'from'> {
+function answer(q: string, all: Item[], busLines: BusLine[]): Omit<Msg, 'id' | 'from'> {
   const itemsFor = (m: string) => all.filter((i) => i.moduleId === m);
   const s = q.toLocaleLowerCase('tr-TR');
   const has = (...w: string[]) => w.some((x) => s.includes(x));
@@ -39,7 +39,7 @@ function answer(q: string, all: Item[]): Omit<Msg, 'id' | 'from'> {
     return { text: `Yaklaşan etkinlikler:\n${e.map((x) => `• ${x.title} — ${x.date}, ${x.subtitle}`).join('\n')}`, link: { label: 'Etkinlikler', href: '/modul/etkinlik' } };
   }
   if (has('otobüs', 'otobus', 'hat', 'durak')) {
-    const lines = BUS_LINES.map((l) => `• ${l.code} ${l.name}: ${nextDepartures(l, new Date(), 2).join(', ') || 'bugün sefer kalmadı'}`);
+    const lines = busLines.map((l) => `• ${l.code} ${l.name}${hasTimes(l) ? `: ${nextDepartures(l, new Date(), 2).join(', ') || 'bugün sefer kalmadı'}` : ''}`);
     return { text: `Sıradaki kalkışlar:\n${lines.join('\n')}`, link: { label: 'Otobüs saatleri', href: '/otobus' } };
   }
   if (has('taksi')) {
@@ -69,7 +69,7 @@ function answer(q: string, all: Item[]): Omit<Msg, 'id' | 'from'> {
 
 export default function AskCity() {
   const { q } = useLocalSearchParams<{ q?: string }>();
-  const { colors, listings } = useApp();
+  const { colors, listings, busLines } = useApp();
   const insets = useSafeAreaInsets();
   const [msgs, setMsgs] = useState<Msg[]>([
     { id: 'w', from: 'bot', text: 'Merhaba, ben Ordu Cepte asistanı. Şehirle ilgili ne merak ediyorsun?' },
@@ -86,7 +86,7 @@ export default function AskCity() {
     setText('');
     setTyping(true);
     setTimeout(() => {
-      setMsgs((m) => [...m, { id: `${Date.now()}b`, from: 'bot', ...answer(v, listings) }]);
+      setMsgs((m) => [...m, { id: `${Date.now()}b`, from: 'bot', ...answer(v, listings, busLines) }]);
       setTyping(false);
     }, 600);
   };

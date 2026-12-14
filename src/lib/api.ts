@@ -2,7 +2,7 @@
  * Supabase veri katmanı. Ekranlar doğrudan bu fonksiyonları değil,
  * store.tsx'teki useApp() üzerinden gelen hazır fonksiyonları kullanır.
  */
-import type { Item, MenuItem, Shop } from '../data/items';
+import { BUS_COLORS, type BusLine, type Item, type MenuItem, type Shop } from '../data/items';
 import { supabase } from './supabase';
 
 const db = () => {
@@ -669,4 +669,56 @@ export async function adminSyncNews(): Promise<Record<string, number | string>> 
   const { data, error } = await db().functions.invoke('sync-news', { body: {} });
   if (error) throw error;
   return (data as { report: Record<string, number | string> }).report ?? {};
+}
+
+// ---------- Otobüs hatları ----------
+type BusRow = {
+  code: string;
+  name: string;
+  stops: string[] | null;
+  color: string | null;
+  weekday_times: string[] | null;
+  saturday_times: string[] | null;
+  sunday_times: string[] | null;
+  verified: boolean;
+  note: string | null;
+  sort: number;
+};
+
+export async function fetchBusLines(): Promise<BusLine[]> {
+  const { data, error } = await db().from('bus_lines').select('*').order('sort').order('code');
+  if (error) throw error;
+  return (data as BusRow[]).map((r, i) => ({
+    id: r.code,
+    code: r.code,
+    name: r.name,
+    stops: r.stops ?? [],
+    color: r.color ?? BUS_COLORS.at(i % BUS_COLORS.length)!,
+    times: { weekday: r.weekday_times ?? [], saturday: r.saturday_times ?? [], sunday: r.sunday_times ?? [] },
+    verified: r.verified,
+    note: r.note ?? undefined,
+  }));
+}
+
+export async function adminSaveBusLine(l: BusLine, originalCode?: string) {
+  const row = {
+    code: l.code,
+    name: l.name,
+    stops: l.stops,
+    color: l.color,
+    weekday_times: l.times.weekday,
+    saturday_times: l.times.saturday,
+    sunday_times: l.times.sunday,
+    verified: l.verified,
+    note: l.note ?? null,
+  };
+  const { error } = originalCode
+    ? await db().from('bus_lines').update(row).eq('code', originalCode)
+    : await db().from('bus_lines').insert(row);
+  if (error) throw error;
+}
+
+export async function adminDeleteBusLine(code: string) {
+  const { error } = await db().from('bus_lines').delete().eq('code', code);
+  if (error) throw error;
 }

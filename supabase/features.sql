@@ -275,3 +275,44 @@ do $$ begin
 exception when others then
   raise notice 'pg_cron kurulamadı, haberler yalnızca elle çekilecek: %', sqlerrm;
 end $$;
+
+-- ---------- Otobüs hatları ----------
+create table if not exists public.bus_lines (
+  code text primary key check (char_length(code) between 1 and 10),
+  name text not null check (char_length(name) between 3 and 80),
+  stops text[] not null default '{}',
+  color text,
+  weekday_times text[] not null default '{}',
+  saturday_times text[] not null default '{}',
+  sunday_times text[] not null default '{}',
+  verified boolean not null default false,
+  note text,
+  sort int not null default 100,
+  updated_at timestamptz not null default now()
+);
+alter table public.bus_lines enable row level security;
+drop policy if exists "bus read" on public.bus_lines;
+create policy "bus read" on public.bus_lines for select using (true);
+drop policy if exists "bus admin write" on public.bus_lines;
+create policy "bus admin write" on public.bus_lines for all using (public.is_admin()) with check (public.is_admin());
+grant select on public.bus_lines to anon, authenticated;
+grant insert, update, delete on public.bus_lines to authenticated;
+
+-- Başlangıç listesi: otobusnezaman.com'daki Ordu hatları (saatsiz, doğrulanmadı)
+insert into public.bus_lines (code, name, sort) values
+  ('21', 'Çakırtepe – Otogar', 10),
+  ('21A', 'Döşemedibi – Otogar – Çakırtepe', 11),
+  ('21DH', 'Çakırtepe – Devlet Hastanesi', 12),
+  ('22', 'Gölevi – Otogar', 20),
+  ('22DH', 'Gölevi – Devlet Hastanesi', 21),
+  ('23', 'Memurkent – Fatsa Sanayi', 30),
+  ('23DH', 'Memurkent – Devlet Hastanesi', 31),
+  ('24', 'Sanayi – İkizce Sapağı', 40),
+  ('24DH', 'İkizce Sapağı – Devlet Hastanesi', 41),
+  ('24A', 'Sanayi (Saraçlı Mh.) – Belediye Caddesi', 42),
+  ('24B', 'İkizce Sapağı – Şeyh Yunus Emre', 43),
+  ('24C', 'İkizce Sapağı – Karşıyaka', 44),
+  ('52', 'Şehir Hastanesi – Merkez', 50),
+  ('52A', 'Şehir Hastanesi – Orsan', 51),
+  ('52B', 'Siteler – Merkez', 52)
+on conflict (code) do nothing;
