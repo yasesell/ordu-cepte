@@ -29,7 +29,7 @@
       ],
       "config": {
         "googleMaps": {
-          "apiKey": "AIzaSyB1-IwWwc85wWwZdarfq3xitIWZapLTBH8"
+          "apiKey": "AIzaSyB9KAWihokx08DgfvgikotGoshJOCvI0mo"
         }
       },
       "googleServicesFile": "./google-services.json"
@@ -39,6 +39,7 @@
     },
     "plugins": [
       "expo-router",
+      "./plugins/withReleaseSigning",
       [
         "expo-splash-screen",
         {

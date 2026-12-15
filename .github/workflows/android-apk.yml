@@ -44,14 +44,31 @@ jobs:
       - name: Android projesini oluştur
         run: npx expo prebuild --platform android --no-install --clean
 
-      - name: APK derle
+      - name: Yükleme anahtarını hazırla
+        env:
+          KS_B64: ${{ secrets.OC_UPLOAD_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "OC_UPLOAD_STORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+            echo "Yükleme anahtarı bulundu; sürüm bununla imzalanacak."
+          else
+            echo "Yükleme anahtarı yok; hata ayıklama anahtarıyla imzalanacak."
+          fi
+
+      - name: APK ve AAB derle
         working-directory: android
-        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 --no-daemon
+        env:
+          OC_UPLOAD_STORE_PASSWORD: ${{ secrets.OC_UPLOAD_STORE_PASSWORD }}
+          OC_UPLOAD_KEY_PASSWORD: ${{ secrets.OC_UPLOAD_KEY_PASSWORD }}
+          OC_UPLOAD_KEY_ALIAS: orducepte
+        run: ./gradlew assembleRelease bundleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 --no-daemon
 
       - name: APK'yı adlandır
         run: |
           mkdir -p dist
           cp android/app/build/outputs/apk/release/app-release.apk "dist/ordu-cepte-${{ github.run_number }}.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab "dist/ordu-cepte-${{ github.run_number }}.aab" || true
 
       - name: Veri kaynaklarını dene
         continue-on-error: true
@@ -73,6 +90,7 @@ jobs:
             Android test sürümü. Telefona indirip açın; "bilinmeyen kaynaklardan yükleme" izni istenebilir.
           files: |
             dist/*.apk
+            dist/*.aab
             dist/source-check.txt
           make_latest: true
 
