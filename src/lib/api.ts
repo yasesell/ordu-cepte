@@ -35,6 +35,7 @@ type ListingRow = {
   images?: string[] | null;
   external_url?: string | null;
   source?: string | null;
+  gmaps_place_id?: string | null;
   starts_at?: string | null;
   ends_at?: string | null;
   district?: string | null;
@@ -138,6 +139,7 @@ export const rowToItem = (r: ListingRow, userId?: string): Item => ({
   images: r.images?.length ? r.images : undefined,
   externalUrl: r.external_url ?? undefined,
   source: r.source ?? undefined,
+  placeId: r.gmaps_place_id ?? undefined,
   startsAt: r.starts_at ? new Date(r.starts_at).getTime() : undefined,
   endsAt: r.ends_at ? new Date(r.ends_at).getTime() : undefined,
   district: r.district ?? undefined,

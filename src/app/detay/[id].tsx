@@ -90,7 +90,9 @@ export default function Detail() {
               icon="navigation"
               label="Yol tarifi"
               onPress={() =>
-                Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${item.title}, ${item.address}`)}`)
+                Linking.openURL(
+                  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${item.title}, ${item.address}`)}${item.placeId ? `&query_place_id=${item.placeId}` : ''}`,
+                )
               }
             />
           ) : null}

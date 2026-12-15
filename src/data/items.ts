@@ -28,6 +28,8 @@ export type Item = {
   /** Haber gibi dışarıdan gelen kayıtlarda kaynağın adresi ve adı */
   externalUrl?: string;
   source?: string;
+  /** Google Haritalar yer kimliği: yol tarifinde tam yeri açmak için */
+  placeId?: string;
   /** Kesinti ve etkinliklerde başlangıç-bitiş (ms) */
   startsAt?: number;
   endsAt?: number;
