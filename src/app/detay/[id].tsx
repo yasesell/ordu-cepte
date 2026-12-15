@@ -82,7 +82,18 @@ export default function Detail() {
 
         <View style={styles.actions}>
           {item.phone && <Action icon="phone" label="Ara" onPress={() => callPhone(item.phone!)} />}
-          {item.lat && item.lng && <Action icon="navigation" label="Yol tarifi" onPress={() => openDirections(item.lat!, item.lng!, item.title)} />}
+          {item.lat && item.lng ? (
+            <Action icon="navigation" label="Yol tarifi" onPress={() => openDirections(item.lat!, item.lng!, item.title)} />
+          ) : item.address ? (
+            // Konumu kesin bilinmeyen yerler: haritada ad + adresle aranır
+            <Action
+              icon="navigation"
+              label="Yol tarifi"
+              onPress={() =>
+                Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${item.title}, ${item.address}`)}`)
+              }
+            />
+          ) : null}
           {m?.postable && !item.mine && (!backend || item.ownerId) && (
             <Action
               icon="message-circle"
@@ -128,7 +139,7 @@ export default function Detail() {
         {item.externalUrl && item.moduleId !== 'etkinlik' && (
           <Button
             style={{ marginBottom: 14 }}
-            label={item.source ? `Haberin tamamı: ${item.source}` : 'Kaynağında oku'}
+            label={item.moduleId === 'haberler' ? (item.source ? `Haberin tamamı: ${item.source}` : 'Kaynağında oku') : 'Resmi web sitesi'}
             icon="external-link"
             variant="ghost"
             onPress={() => Linking.openURL(item.externalUrl!)}

@@ -125,7 +125,7 @@ export const rowToItem = (r: ListingRow, userId?: string): Item => ({
   lng: r.lng ?? undefined,
   price: r.price ?? undefined,
   // Kullanıcı ilanlarında tarih yerine "2 saat önce" gösterilir
-  date: r.date_text ?? (r.starts_at ? rangeText(r.starts_at, r.ends_at) : r.owner_id || r.source ? ago(r.created_at) : undefined),
+  date: r.date_text ?? (r.starts_at ? rangeText(r.starts_at, r.ends_at) : r.owner_id || (r.source && r.module_id === 'haberler') ? ago(r.created_at) : undefined),
   badge: r.badge ?? (isFeatured(r) ? 'Kurumsal' : undefined),
   badgeColor: r.badge_color ?? (isFeatured(r) ? '#12B8B0' : undefined),
   featured: isFeatured(r),
