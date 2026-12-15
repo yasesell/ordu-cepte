@@ -24,3 +24,9 @@ select v.module_id, v.title, v.subtitle, v.category, v.address, v.phone, v.lat::
 ) as v(module_id, title, subtitle, category, address, phone, lat, lng, district, external_url, source)
 where not exists (select 1 from public.listings l where l.module_id = 'hastane' and l.title = v.title);
 select count(*) as hastane_sayisi from public.listings where module_id = 'hastane';
+
+-- OpenStreetMap'te eski adlarıyla kayıtlı iki bina (Aralık 2026 kontrolü):
+--  "Özel Medi-Tech Hastanesi" (way/1459042524) = bugünkü Özel ZFK Bahçeşehir, Ayazlı Mah. Kumru-Korgan Asfaltı No:34
+--  "Medical Park Ordu Hastanesi" (way/421946534, eski bina, 906. Sokak) = bugünkü Özel Ordu Sevgi Hastanesi
+update public.listings set lat = 41.03298, lng = 37.48539 where module_id = 'hastane' and title = 'Özel ZFK Bahçeşehir Hastanesi' and lat is null;
+update public.listings set lat = 40.97541, lng = 37.90615 where module_id = 'hastane' and title = 'Özel Ordu Sevgi Hastanesi' and lat is null;
