@@ -2,7 +2,7 @@ import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import React from 'react';
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import AdBanner from '../../components/AdBanner';
 import Reviews from '../../components/Reviews';
 import { Text } from '../../components/Text';
@@ -159,7 +159,7 @@ export default function Detail() {
           </Card>
         )}
 
-        {item.lat && item.lng && (
+        {item.lat && item.lng && !(Platform.OS === 'ios' && item.coordsSource === 'google') && (
           <View style={[styles.map, { borderColor: colors.border }]}>
             <MapView
               style={StyleSheet.absoluteFill}
@@ -173,6 +173,11 @@ export default function Detail() {
               <Marker coordinate={{ latitude: item.lat, longitude: item.lng }} pinColor={color} />
             </MapView>
           </View>
+        )}
+        {item.lat && item.lng && item.coordsSource && item.coordsSource !== 'elle' && !(Platform.OS === 'ios' && item.coordsSource === 'google') && (
+          <Text style={{ color: colors.textFaint, fontSize: 11.5, marginTop: 6 }}>
+            {item.coordsSource === 'google' ? 'Konum: Google' : 'Konum: © OpenStreetMap katkıcıları'}
+          </Text>
         )}
 
         {item.moduleId === 'kan' && !item.mine && (

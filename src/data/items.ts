@@ -30,6 +30,8 @@ export type Item = {
   source?: string;
   /** Google Haritalar yer kimliği: yol tarifinde tam yeri açmak için */
   placeId?: string;
+  /** Konumun kaynağı: 'osm' (OpenStreetMap), 'google' (Places API, 30 günlük), 'elle' */
+  coordsSource?: string;
   /** Kesinti ve etkinliklerde başlangıç-bitiş (ms) */
   startsAt?: number;
   endsAt?: number;

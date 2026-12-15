@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import MapView, { Marker, PROVIDER_DEFAULT } from 'react-native-maps';
 import { ORDU_CENTER } from '../data/items';
 import { getModule, MODULES } from '../data/modules';
@@ -21,7 +21,8 @@ export default function CityMap({ fullscreen = false, initialFilter = 'Tümü' }
 
   const points = useMemo(
     () =>
-      all.filter((i) => i.lat && i.lng).filter((i) => {
+      // Google konumları yalnızca Google haritasında gösterilebilir (iOS'ta harita Apple Haritalar)
+      all.filter((i) => i.lat && i.lng && !(Platform.OS === 'ios' && i.coordsSource === 'google')).filter((i) => {
         const m = getModule(i.moduleId);
         if (!m?.onMap) return false;
         if (filter === 'Tümü') return true;
