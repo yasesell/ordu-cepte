@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
-import mobileAds, { AdsConsent, TestIds } from 'react-native-google-mobile-ads';
+import mobileAds, { AdEventType, AdsConsent, InterstitialAd, TestIds } from 'react-native-google-mobile-ads';
 
 /**
  * AdMob reklamları (yalnızca Android; iOS için AdMob'da henüz uygulama yok).
@@ -16,6 +16,15 @@ const UNITS = {
 } as const;
 
 export type AdSlot = keyof typeof UNITS;
+
+const INTERSTITIAL = 'ca-app-pub-8120873568118403/8152691177'; // Geçiş: detaydan dönüş
+
+/** Hiç reklam gösterilmeyen modüller (acil durum ve yas) */
+export const NO_ADS = new Set(['acil', 'kan', 'vefat']);
+/** Geçiş reklamı gösterilmeyen modüller (sağlık ve acil bilgi) */
+const NO_INTERSTITIAL = new Set([...NO_ADS, 'hastane', 'eczane', 'kesinti', 'duyuru']);
+
+export const adsAllowed = (moduleId?: string) => !moduleId || !NO_ADS.has(moduleId);
 
 export const adUnit = (slot: AdSlot) => (__DEV__ ? TestIds.ADAPTIVE_BANNER : UNITS[slot]);
 
@@ -55,4 +64,52 @@ export function useAdsReady() {
     };
   }, []);
   return ok;
+}
+
+// ---- Geçiş reklamı ----
+// Kurallar: en az 4 detay görüntülemesinde bir, iki gösterim arası en az 4 dakika,
+// uygulama açıldıktan sonraki ilk 90 saniyede hiç; yalnızca detaydan geri dönerken.
+const EVERY = 4;
+const GAP_MS = 4 * 60_000;
+const WARMUP_MS = 90_000;
+const startedAt = Date.now();
+let inter: InterstitialAd | null = null;
+let interLoaded = false;
+let views = 0;
+let lastShown = 0;
+
+function ensureInterstitial() {
+  if (inter) return;
+  inter = InterstitialAd.createForAdRequest(__DEV__ ? TestIds.INTERSTITIAL : INTERSTITIAL);
+  inter.addAdEventListener(AdEventType.LOADED, () => {
+    interLoaded = true;
+  });
+  inter.addAdEventListener(AdEventType.CLOSED, () => {
+    interLoaded = false;
+    inter?.load();
+  });
+  inter.addAdEventListener(AdEventType.ERROR, () => {
+    interLoaded = false;
+    setTimeout(() => inter?.load(), 120_000);
+  });
+  inter.load();
+}
+
+/** Detay ekranı açıldığında: reklamı arka planda hazırlar. */
+export function prepareInterstitial(eligible: boolean) {
+  if (!ADS_ENABLED || !eligible) return;
+  initAds().then((ok) => ok && ensureInterstitial());
+}
+
+/** Detay ekranından çıkarken: kurallar uygunsa geçiş reklamını gösterir. */
+export function maybeShowInterstitial(moduleId: string | undefined, eligible: boolean) {
+  if (!ADS_ENABLED || !eligible || !moduleId || NO_INTERSTITIAL.has(moduleId)) return;
+  views += 1;
+  const now = Date.now();
+  if (views < EVERY || now - lastShown < GAP_MS || now - startedAt < WARMUP_MS || !interLoaded || !inter) return;
+  views = 0;
+  lastShown = now;
+  interLoaded = false;
+  const ad = inter;
+  setTimeout(() => ad.show().catch(() => {}), 350);
 }

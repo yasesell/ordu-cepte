@@ -7,12 +7,12 @@ import * as api from './api';
 /**
  * Google Play yıllık abonelikleri. Ürünler Play Console > Para kazanma > Abonelikler altında
  * bu kimliklerle oluşturulmalı (yıllık temel plan). Fiyatlar Play Console'da belirlenir:
- *   reklamsiz_yillik → 200 TL / yıl  (reklamsız kullanım; Google Play hesabına bağlı)
+ *   reklamsiz_yillik → 149,99 TL / yıl  (reklamsız kullanım; Google Play hesabına bağlı)
  *   kurumsal_yillik  → 500 TL / yıl  (kurumsal hesap; sunucuda doğrulanır, Ordu Cepte hesabına bağlı)
  */
 export const AD_FREE_PRODUCT = 'reklamsiz_yillik';
 export const CORPORATE_PRODUCT = 'kurumsal_yillik';
-export const FALLBACK_PRICE = '200 TL / yıl';
+export const FALLBACK_PRICE = '149,99 TL / yıl';
 export const CORPORATE_FALLBACK_PRICE = '500 TL / yıl';
 
 export const IAP_SUPPORTED = Platform.OS === 'android';

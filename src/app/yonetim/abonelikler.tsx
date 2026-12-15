@@ -94,7 +94,7 @@ function Billing() {
               <Text style={{ color: colors.textDim, fontSize: 13 }}>Aktif aboneliklerin yıllık brüt tutarı</Text>
               <Text style={{ color: colors.text, fontSize: 32, fontWeight: '800', marginTop: 4 }}>{tl(o.yillik_gelir)}</Text>
               <Text style={{ color: colors.textFaint, fontSize: 12.5, marginTop: 4, lineHeight: 18 }}>
-                Kurumsal 500 ₺, reklamsız 200 ₺ üzerinden. Google'ın payı ve KDV düşülmemiştir; elle verilen üyelikler dahil değildir.
+                Kurumsal 500 ₺, reklamsız 149,99 ₺ üzerinden. Google'ın payı ve KDV düşülmemiştir; elle verilen üyelikler dahil değildir.
               </Text>
             </Card>
 

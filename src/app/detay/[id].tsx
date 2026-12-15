@@ -1,7 +1,7 @@
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import AdBanner from '../../components/AdBanner';
 import Reviews from '../../components/Reviews';
@@ -12,6 +12,8 @@ import { Badge, Button, Card, Empty, IconButton, Screen } from '../../components
 import { getModule } from '../../data/modules';
 import { addToCalendar, callPhone, openDirections, shareText } from '../../lib/actions';
 import * as api from '../../lib/api';
+import { adsAllowed, maybeShowInterstitial, prepareInterstitial } from '../../lib/ads';
+import { usePremium } from '../../lib/premium';
 import { useApp, useItem } from '../../lib/store';
 import { errorText } from '../../lib/supabase';
 import { darkMapStyle } from '../../lib/theme';
@@ -24,6 +26,15 @@ export default function Detail() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const item = useItem(id);
+  const { adFree } = usePremium();
+  const { account } = useApp();
+  const eligible = useRef(false);
+  eligible.current = !adFree && account.type !== 'Kurumsal';
+  const moduleId = item?.moduleId;
+  useEffect(() => {
+    prepareInterstitial(eligible.current);
+    return () => maybeShowInterstitial(moduleId, eligible.current);
+  }, [moduleId]);
 
   if (!item) return <Screen title="Bulunamadı"><Empty icon="alert-circle-outline" title="Kayıt bulunamadı" text="Silinmiş olabilir." /></Screen>;
 
@@ -197,7 +208,7 @@ export default function Detail() {
 
         {REVIEWABLE.includes(item.moduleId) && <Reviews target={{ listingId: item.id }} ownerId={item.ownerId} />}
 
-        <AdBanner slot="detail" parentPadding={16} />
+        {adsAllowed(item.moduleId) ? <AdBanner slot="detail" parentPadding={16} /> : null}
 
         {isAdmin && !item.mine && (
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 18 }}>

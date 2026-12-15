@@ -5,6 +5,7 @@ import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } fro
 import { Text, TextInput } from '../../components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AdBanner from '../../components/AdBanner';
+import { adsAllowed } from '../../lib/ads';
 import ItemCard from '../../components/ItemCard';
 import { Chip, Empty, IconButton, Screen } from '../../components/ui';
 import { getModule } from '../../data/modules';
@@ -105,13 +106,13 @@ export default function ModuleList() {
           index === 3 ? (
             <>
               <ItemCard item={item} />
-              <AdBanner slot="list" parentPadding={16} />
+              {adsAllowed(id) ? <AdBanner slot="list" parentPadding={16} /> : null}
             </>
           ) : (
             <ItemCard item={item} />
           )
         }
-        ListFooterComponent={data.length > 0 && data.length <= 3 ? <AdBanner slot="list" parentPadding={16} /> : undefined}
+        ListFooterComponent={adsAllowed(id) && data.length > 0 && data.length <= 3 ? <AdBanner slot="list" parentPadding={16} /> : undefined}
         ListEmptyComponent={<Empty icon={m.icon} title="Sonuç yok" text="Filtreleri değiştirmeyi dene." />}
       />
       {m.postable && (

@@ -9,7 +9,7 @@ alter table public.store_purchases add column if not exists created_at timestamp
 -- Fiyatlar (TL / yıl, KDV ve Google payı dahil brüt). Play Console'da fiyat değişirse burayı da güncelle.
 create or replace function private.plan_price(p_product text)
 returns numeric language sql immutable as $$
-  select case p_product when 'kurumsal_yillik' then 500 when 'reklamsiz_yillik' then 200 else 0 end::numeric
+  select case p_product when 'kurumsal_yillik' then 500 when 'reklamsiz_yillik' then 149.99 else 0 end::numeric
 $$;
 
 /**
