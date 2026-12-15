@@ -77,7 +77,7 @@ Deno.serve(async (req) => {
   const report: Record<string, number | string> = {};
   for (const f of (feeds ?? []) as Feed[]) {
     try {
-      const res = await fetch(f.url, { headers: { 'User-Agent': 'OrduCepte/1.0 (+https://yasesell.github.io/ordu-cepte/)' }, signal: AbortSignal.timeout(15000) });
+      const res = await fetch(f.url, { headers: { 'User-Agent': 'OrduCepte/1.0 (+https://kodlune.com/orducepte/)' }, signal: AbortSignal.timeout(15000) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const entries = parse(await res.text())
         .filter((e) => e.title.length >= 3 && /^https?:\/\//.test(e.link))

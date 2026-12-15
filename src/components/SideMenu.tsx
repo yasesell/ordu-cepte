@@ -12,8 +12,8 @@ import { Card, IconButton, Row, SectionTitle } from './ui';
 const W = Math.min(Dimensions.get('window').width * 0.84, 380);
 
 export const SUPPORT = {
-  email: 'onurbalci52@gmail.com',
-  web: 'https://yasesell.github.io/ordu-cepte',
+  email: 'destek@kodlune.com',
+  web: 'https://kodlune.com/orducepte',
 };
 
 export default function SideMenu({ visible, onClose }: { visible: boolean; onClose: () => void }) {

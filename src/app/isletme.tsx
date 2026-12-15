@@ -29,7 +29,7 @@ export default function BusinessPanel() {
   if (myShops.length === 0) {
     return (
       <Screen title="İşletme paneli">
-        <Empty icon="store-off-outline" title="Bağlı işletmen yok" text="İşletmeni Ordu Cepte siparişlerine eklemek için onurbalci52@gmail.com adresine yaz." />
+        <Empty icon="store-off-outline" title="Bağlı işletmen yok" text="İşletmeni Ordu Cepte siparişlerine eklemek için destek@kodlune.com adresine yaz." />
       </Screen>
     );
   }
