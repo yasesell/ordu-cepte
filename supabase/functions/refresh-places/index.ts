@@ -21,7 +21,7 @@ Deno.serve(async (req) => {
     .from('listings')
     .select('id, title, gmaps_place_id, coords_at, coords_source')
     .not('gmaps_place_id', 'is', null)
-    .or(`coords_at.is.null,coords_at.lt.${staleBefore}`)
+    .or(`coords_at.is.null,coords_at.lt.${staleBefore},coords_source.neq.google`)
     .limit(100);
   if (error) return json({ error: error.message }, 500);
 
@@ -29,8 +29,8 @@ Deno.serve(async (req) => {
   const failed: string[] = [];
   if (key) {
     for (const r of rows ?? []) {
-      // Kayıtta OpenStreetMap ya da elle girilmiş konum varsa ona dokunma
-      if (r.coords_source && r.coords_source !== 'google') continue;
+      // Elle girilmiş konuma dokunma; OpenStreetMap konumu Google konumuyla değiştirilir
+      if (r.coords_source === 'elle') continue;
       try {
         const res = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(r.gmaps_place_id)}`, {
           headers: { 'X-Goog-Api-Key': key, 'X-Goog-FieldMask': 'location' },
