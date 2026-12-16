@@ -33,6 +33,20 @@ function Root() {
     console.log('[OC] route', pathname);
   }, [pathname]);
   usePushNotifications({ enabled: backend && notificationsOn, ready, userId: user?.id });
+  // Uzun süre arka planda kalıp dönünce ekranı baştan kur (bazı telefonlarda boş ekran kalıyordu)
+  const [mountKey, setMountKey] = React.useState(0);
+  React.useEffect(() => {
+    let hiddenAt = 0;
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'background') hiddenAt = Date.now();
+      else if (s === 'active' && hiddenAt && Date.now() - hiddenAt > 20 * 60_000) {
+        hiddenAt = 0;
+        console.log('[OC] uzun arka plan sonrası yeniden kurulum');
+        setMountKey((k) => k + 1);
+      } else if (s === 'active') hiddenAt = 0;
+    });
+    return () => sub.remove();
+  }, []);
   React.useEffect(() => {
     void startPremium();
     // Namaz hatırlatıcılarını önümüzdeki 7 gün için yenile
@@ -59,6 +73,7 @@ function Root() {
     <>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <Stack
+        key={mountKey}
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: colors.bg },
