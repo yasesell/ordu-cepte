@@ -132,6 +132,7 @@ jobs:
             dist/freeze-report.txt
             dist/launch-screen.png
             dist/shot-*.png
+            dist/screen-cycle.txt
 
       - name: Sonuç
         run: grep -q ACILDI dist/launch-result.txt

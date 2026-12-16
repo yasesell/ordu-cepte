@@ -5,7 +5,7 @@ import { useFonts } from 'expo-font';
 import { Stack, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
-import { Platform, Pressable, ScrollView, View } from 'react-native';
+import { AppState, Platform, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '../components/Text';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as api from '../lib/api';
@@ -20,6 +20,7 @@ let heartbeat: ReturnType<typeof setInterval> | null = null;
 function startHeartbeat() {
   if (heartbeat || Platform.OS !== 'android') return;
   heartbeat = setInterval(() => console.log('[OC] hb'), 3000);
+  AppState.addEventListener('change', (s) => console.log('[OC] appstate', s));
 }
 
 function Root() {

@@ -75,6 +75,27 @@ PY
     tap_label "Hizmetler"; tap_label "Ana sayfa"
   done
   step "son"; sleep 8; shot 8-donma-sonu
+  # ---- Ekranı kapatıp açma testi: telefonda uygulama boş ekranda kalıyordu ----
+  screen_cycle() {
+    step "ekran kapat ($1)"; adb shell input keyevent KEYCODE_SLEEP; sleep 12
+    step "ekran aç ($1)"; adb shell input keyevent KEYCODE_WAKEUP; sleep 1
+    adb shell wm dismiss-keyguard >/dev/null 2>&1; sleep 6
+    shot "9-ekran-$1"
+    {
+      echo "== $1"
+      adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | head -2
+      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      adb pull /sdcard/ui.xml dist/ui-$1.xml >/dev/null 2>&1
+      echo "metin içeren öğe: $(grep -o 'text="[^"]\+"' dist/ui-$1.xml 2>/dev/null | wc -l)"
+    } >> dist/screen-cycle.txt
+    # Dokununca düzeliyor mu?
+    adb shell input swipe $((W/2)) $((H/2)) $((W/2)) $((H/2+40)) 200; sleep 3; shot "9-ekran-$1-dokununca"
+  }
+  tap_label "Ana sayfa"; sleep 3; screen_cycle anasayfa
+  link "orducepte:///modul/haberler"; sleep 2; screen_cycle haberler
+  adb shell input keyevent KEYCODE_BACK; sleep 2
+  link "orducepte:///harita"; sleep 3; screen_cycle harita
+  adb shell input keyevent KEYCODE_BACK; sleep 2
   adb logcat -d -v epoch > dist/freeze-log.txt
   python3 - <<'PY' > dist/freeze-report.txt
 import re
@@ -86,6 +107,7 @@ for l in lines:
     t = float(m.group(1))
     if '[OC] hb' in l: ev.append((t, 'hb', ''))
     elif '[OC] route' in l: ev.append((t, 'route', l.split('[OC] route', 1)[1].strip()))
+    elif '[OC] appstate' in l: ev.append((t, 'appstate', l.split('[OC] appstate', 1)[1].strip()))
     elif 'OCTEST' in l: ev.append((t, 'step', l.split('ADIM', 1)[-1].strip()))
     elif 'FATAL EXCEPTION' in l or ' ANR ' in l or 'Application Not Responding' in l: ev.append((t, 'hata', l.strip()[:200]))
     elif 'never received commit callback' in l: ev.append((t, 'blast', ''))
